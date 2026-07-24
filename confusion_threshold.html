@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>しきい値と混同行列 ― 4種類の当たり外れ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+  :root{
+    --paper:#ffffff; --page-bg:#f5f4f1; --subtle:#f7f6f3;
+    --ink:#2b2a28; --ink-soft:#494843; --ink-faint:#74736e;
+    --line:#e8e7e3; --line-2:#dedcd6;
+    --navy:#1f3f63; --navy-deep:#143150; --navy-mid:#2f5d8e;
+    --navy-tint:#eef2f8; --navy-tint-bd:#d4dfee;
+    --warm:#b45309; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--page-bg); font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif; color:var(--ink); font-weight:500; line-height:1.75; font-feature-settings:"palt" 1;}
+  .page{max-width:780px; margin:28px auto; background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 3px rgba(20,30,45,.05), 0 8px 28px rgba(20,30,45,.05); padding:48px 56px 44px;}
+  .kicker{font-size:13px; color:var(--ink-soft); margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{display:inline-block; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy); font-size:12px; font-weight:500; padding:3px 11px; border-radius:6px; letter-spacing:.02em}
+  h1{font-size:30px; font-weight:700; color:var(--navy-deep); line-height:1.32; letter-spacing:-.01em; margin:0 0 12px}
+  .lead{font-size:16px; color:var(--ink-soft); margin:0 0 18px}
+  h2{font-size:19px; font-weight:700; color:var(--navy-deep); margin:34px 0 14px; display:flex; align-items:center; gap:10px}
+  h2 .bar{width:4px; height:18px; border-radius:2px; background:var(--navy); flex:none}
+  p{margin:10px 0}
+  details{border:1px solid var(--line-2); border-radius:var(--radius); background:#fff; margin:16px 0}
+  summary{list-style:none; cursor:pointer; padding:12px 16px; font-weight:500; color:var(--navy-deep); display:flex; align-items:center; gap:10px; user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:""; width:0; height:0; border-left:6px solid var(--ink-faint); border-top:5px solid transparent; border-bottom:5px solid transparent; transition:transform .15s; flex:none}
+  details[open] summary::before{transform:rotate(90deg)}
+  summary:hover{background:var(--subtle); border-radius:var(--radius)}
+  .d-body{padding:4px 18px 16px 32px; border-top:1px solid var(--line); color:var(--ink)}
+  .callout{display:flex; gap:13px; background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+  .callout.navy{background:var(--navy-tint); border-color:var(--navy-tint-bd)}
+  .callout .ico{flex:none; color:var(--navy); margin-top:2px; display:flex}
+  .callout .ttl{font-weight:700; color:var(--navy-deep); margin:0 0 3px; font-size:15px}
+  .callout p{margin:0}
+  .intro{align-items:center; flex-wrap:wrap}
+  .btn-primary{background:var(--navy); color:#fff; border:none; border-radius:8px; padding:9px 17px; font-family:inherit; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; transition:.13s; display:inline-flex; align-items:center; gap:7px}
+  .btn-primary:hover{background:var(--navy-deep)}
+  .btn-primary svg{width:16px; height:16px}
+  .fbox{background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:8px 18px}
+  .frow{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 0}
+  .frow + .frow{border-top:1px dashed var(--line-2)}
+  .flab{font-size:13px; color:var(--ink-soft); min-width:104px; font-weight:500}
+  .fmath{font-size:17px; color:var(--ink)}
+  .cpy{margin-left:auto; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line-2); background:#fff; color:var(--ink-soft); border-radius:6px; padding:3px 9px; font-family:inherit; font-size:11.5px; cursor:pointer; transition:.12s; white-space:nowrap}
+  .cpy:hover{background:var(--subtle); border-color:var(--navy-mid); color:var(--navy)}
+  .cpy.done{background:var(--navy-tint); border-color:var(--navy-tint-bd); color:var(--navy)}
+  .cpy svg{width:13px; height:13px}
+  /* admin mode: LaTeX copy buttons are hidden by default (clean for presentation);
+     the top-right toggle reveals them for slide-making. */
+  body:not(.admin) .cpy{display:none !important}
+  .admin-toggle{position:fixed; top:14px; right:16px; z-index:900; display:inline-flex; align-items:center; gap:7px; background:#fff; color:var(--ink-faint); border:1px solid var(--line-2); border-radius:999px; padding:6px 13px 6px 11px; font-family:inherit; font-size:12px; font-weight:700; letter-spacing:.02em; cursor:pointer; box-shadow:0 1px 3px rgba(20,30,45,.07); transition:.14s}
+  .admin-toggle:hover{color:var(--navy); border-color:var(--navy-mid)}
+  .admin-toggle svg{width:14px; height:14px}
+  .admin-toggle .dot{width:7px; height:7px; border-radius:50%; background:#cfcdc7; transition:.14s; flex:none}
+  body.admin .admin-toggle{background:var(--navy); color:#fff; border-color:var(--navy); box-shadow:0 2px 8px rgba(20,30,45,.18)}
+  body.admin .admin-toggle .dot{background:#fff}
+  @media print{ .admin-toggle{display:none} }
+  .panel{border:1px solid var(--line-2); border-radius:10px; padding:18px 20px; background:#fff}
+  .ctl-row{display:flex; align-items:center; gap:14px; margin-bottom:14px}
+  .ctl-row label.sl{font-size:14px; color:var(--ink-soft); white-space:nowrap; font-weight:500}
+  input[type=range]{flex:1; accent-color:var(--navy); height:22px}
+  .sl-out{font-size:16px; font-weight:700; color:var(--navy-deep); min-width:38px; text-align:right; font-feature-settings:"tnum"}
+  .qrow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px}
+  .qcap{font-size:12px; color:var(--ink-faint); margin-right:2px}
+  .qbtn{font-size:13.5px; padding:5px 14px; border-radius:7px; border:1px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; transition:.12s}
+  .qbtn:hover{background:var(--subtle); border-color:var(--navy-mid)}
+  .qbtn.active{background:var(--navy); color:#fff; border-color:var(--navy)}
+  .switches{display:flex; flex-wrap:wrap; gap:22px; margin-top:16px; padding-top:15px; border-top:1px solid var(--line)}
+  .sw{position:relative; display:inline-flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; color:var(--ink)}
+  .sw input{position:absolute; opacity:0; width:0; height:0}
+  .sw .track{width:38px; height:22px; border-radius:999px; background:#d6d5cf; transition:.18s; position:relative; flex:none}
+  .sw .track::after{content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:.18s; box-shadow:0 1px 2px rgba(0,0,0,.22)}
+  .sw input:checked + .track{background:var(--navy)}
+  .sw input:checked + .track::after{transform:translateX(16px)}
+  .sw input:focus-visible + .track{box-shadow:0 0 0 3px var(--navy-tint)}
+  .metrics{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:12px; margin:18px 0}
+  .mcard{background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px}
+  .mcard.hl{background:var(--navy-tint); border-color:var(--navy-tint-bd)}
+  .mlab{font-size:12px; color:var(--ink-soft); margin:0 0 5px}
+  .mval{font-size:23px; font-weight:700; color:var(--navy-deep); margin:0; font-feature-settings:"tnum"}
+  .mcard.hl .mval{color:var(--navy)}
+  .legend{display:flex; flex-wrap:wrap; gap:18px; margin:6px 0 8px; font-size:12.5px; color:var(--ink-soft)}
+  .legend span{display:flex; align-items:center; gap:6px}
+  .sw-key{width:11px; height:11px; border-radius:3px; flex:none}
+  .chart-wrap{position:relative; width:100%; height:330px}
+  .cap{font-size:12.5px; color:var(--ink-soft); margin:10px 0 0; line-height:1.6}
+  code{background:var(--subtle); border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:.9em; font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  hr.div{border:none; border-top:1px solid var(--line); margin:30px 0}
+  .foot{font-size:12px; color:var(--ink-faint); text-align:center; margin-top:6px}
+  .overlay{position:fixed; inset:0; background:rgba(20,30,45,.5); display:flex; align-items:flex-start; justify-content:center; padding:32px 16px; z-index:1000; opacity:0; visibility:hidden; transition:opacity .18s}
+  .overlay.open{opacity:1; visibility:visible}
+  .modal{background:var(--paper); border-radius:14px; max-width:720px; width:100%; max-height:calc(100vh - 64px); overflow-y:auto; box-shadow:0 16px 56px rgba(0,0,0,.28); transform:translateY(10px); transition:transform .18s}
+  .overlay.open .modal{transform:translateY(0)}
+  .modal-head{position:sticky; top:0; background:var(--paper); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 28px 14px; border-bottom:1px solid var(--line); z-index:2}
+  .modal-head .mh-k{font-size:12px; color:var(--navy); font-weight:500; letter-spacing:.04em; margin:0 0 2px}
+  .modal-head h2{margin:0; font-size:21px; display:block}
+  .modal-close{flex:none; border:1px solid var(--line-2); background:#fff; border-radius:8px; width:34px; height:34px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-soft)}
+  .modal-close:hover{background:var(--subtle); color:var(--navy)}
+  .modal-close svg{width:18px; height:18px}
+  .modal-body{padding:18px 28px 30px}
+  .modal-body h3{font-size:16px; font-weight:700; color:var(--navy-deep); margin:26px 0 8px}
+  .modal-body h3:first-child{margin-top:6px}
+  .modal-body p{margin:8px 0; font-size:15px}
+  .mf{display:flex; align-items:center; gap:12px; background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:11px 14px; margin:12px 0}
+  .mf-math{font-size:16px; flex:1; color:var(--ink)}
+  .mnote{font-size:13px; color:var(--ink-soft); background:var(--navy-tint); border-left:3px solid var(--navy-mid); border-radius:0 6px 6px 0; padding:8px 12px; margin:10px 0}
+  @media (max-width:600px){
+    .page{padding:30px 20px 28px; margin:14px; border-radius:12px}
+    h1{font-size:25px}
+    .fmath,.mf-math{font-size:16px}
+    .modal-body,.modal-head{padding-left:18px; padding-right:18px}
+  }
+  /* --- figure expand (zoom) mode --- */
+  .figbox{position:relative}
+  .zoomrow{display:flex; justify-content:flex-end; margin-bottom:6px}
+  .fig-zoom{display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line-2); color:var(--ink-soft); border-radius:8px; padding:5px 11px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; box-shadow:0 1px 3px rgba(20,30,45,.06); transition:.13s}
+  .fig-zoom:hover{color:var(--navy); border-color:var(--navy-mid)}
+  .fig-zoom svg{width:14px; height:14px}
+  .zoom-ov{position:fixed; inset:0; background:rgba(20,30,45,.62); display:none; align-items:center; justify-content:center; z-index:1200; padding:16px}
+  .zoom-ov.open{display:flex}
+  .zoom-stage{background:var(--paper); border-radius:14px; box-shadow:0 18px 60px rgba(0,0,0,.34); max-width:97vw; max-height:96vh; overflow:auto; padding:18px 22px 22px; position:relative}
+  .zoom-close{position:absolute; top:12px; right:14px; z-index:3; display:inline-flex; align-items:center; gap:6px; background:var(--navy); color:#fff; border:none; border-radius:8px; padding:7px 13px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer}
+  .zoom-close:hover{background:var(--navy-deep)}
+  #zoom-host{margin-top:4px; width:100%}
+  .figbox.zoomed .zoomrow{display:none}
+  /* 拡大の既定(狭幅/縦積みフォールバック) */
+  .figbox.zoomed .chart-wrap{max-width:min(92vw,72vh) !important; margin:0 auto}
+  .figbox.zoomed .panel, .figbox.zoomed .metrics, .figbox.zoomed .legend{max-width:min(92vw,72vh); margin-left:auto; margin-right:auto}
+  /* 通常表示: 操作パネル(左)＋動的グラフ(右)を横並びで一画面に */
+  .split2d{display:block}
+  @media(min-width:760px){
+    .split2d{display:grid; grid-template-columns:1fr 360px; gap:22px; align-items:center}
+    .split2d .metrics{grid-template-columns:1fr 1fr; margin:16px 0 0}
+    .split2d .legend{margin:0 0 8px}
+    .split2d .zfig{max-width:360px; margin:0}
+    .split2d .panel{padding:14px 16px}
+  }
+  /* 拡大表示(収録用): 図(大・左) ＋ 操作/指標(右) を横に並べ、凡例とキャプションは全幅で図の下に置く。
+     行1はサイド列の空き行で、右上の「閉じる」ボタンとの重なりを避けるためのもの。 */
+  @media(min-width:840px){
+    .figbox.zoomed:not(:has(.split2d)){
+      display:grid; grid-template-columns:minmax(0,1fr) clamp(268px,24vw,340px);
+      grid-template-rows:26px min-content min-content min-content min-content;
+      column-gap:26px; row-gap:10px;
+    }
+    .figbox.zoomed:not(:has(.split2d))::before{content:""; grid-column:2 / -1; grid-row:1}
+    .figbox.zoomed:not(:has(.split2d)) .chart-wrap{
+      grid-column:1; grid-row:1 / -3; align-self:center;
+      max-width:none !important; width:100%; height:min(70vh,50vw) !important; margin:0;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .panel,
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{
+      grid-column:2; max-width:none; margin:0; align-self:start;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{grid-template-columns:1fr 1fr; gap:9px}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics .mcard{padding:9px 11px}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics .mval{font-size:22px}
+    .figbox.zoomed:not(:has(.split2d)) > .legend{
+      grid-column:1 / -1; grid-row:-3 / -2; justify-content:flex-start; flex-wrap:wrap;
+      max-width:none; margin:0; align-self:start;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .cap{
+      grid-column:1 / -1; grid-row:-2 / -1; max-width:none; margin:0; align-self:start;
+    }
+  }
+  /* 背の低い横長画面(ノートPC 1366x768 など): 操作と指標を横に並べ、縦の積み上がりを断つ */
+  @media(min-width:940px) and (max-height:860px){
+    .figbox.zoomed:not(:has(.split2d)){
+      grid-template-columns:minmax(0,1fr) clamp(206px,17vw,300px) clamp(192px,15vw,272px);
+      grid-template-rows:26px min-content min-content min-content;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .panel{grid-column:2; grid-row:2}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{grid-column:3; grid-row:2; grid-template-columns:1fr}
+  }
+  /* split2d 拡大(2D ドラッグ図) */
+  .figbox.zoomed .split2d{ display:grid; grid-template-columns:330px 1fr; gap:26px; align-items:center; }
+  .figbox.zoomed .split2d .panel, .figbox.zoomed .split2d .metrics, .figbox.zoomed .split2d .legend{ max-width:none; margin-left:0; margin-right:0; }
+  .figbox.zoomed .split2d .metrics{ grid-template-columns:1fr 1fr; margin:14px 0 0; }
+  .figbox.zoomed .split2d .zfig{ max-width:min(84vh,56vw) !important; margin:0 auto; }
+  /* 拡大時のフォント(canvas 軸は MATERIAL CODE の ZOOM 係数で別途拡大) */
+  .figbox.zoomed .mval{font-size:27px}
+  .figbox.zoomed .mlab{font-size:13px}
+  .figbox.zoomed .legend{font-size:14px}
+  .figbox.zoomed .cap{font-size:13.5px; line-height:1.6}
+  .figbox.zoomed .ctl-row label.sl, .figbox.zoomed .sl-out{font-size:15.5px}
+  .figbox.zoomed .qbtn{font-size:14px} .figbox.zoomed .qcap{font-size:12.5px} .figbox.zoomed .sw{font-size:14px}
+  /* --- hosoku (補足) chip + focused pop-out, kit-native navy --- */
+  .hk-chip{display:inline-flex; align-items:center; gap:5px; vertical-align:baseline; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy); border-radius:6px; padding:1px 9px 2px; font-family:inherit; font-size:.9em; font-weight:500; cursor:pointer; transition:.12s; line-height:1.55}
+  .hk-chip:hover{background:#e3ecf8; border-color:var(--navy-mid); color:var(--navy-deep)}
+  .hk-chip svg{width:12px; height:12px; flex:none}
+  .hk-ov{position:fixed; inset:0; background:rgba(20,30,45,.5); display:none; align-items:flex-start; justify-content:center; padding:30px 16px; z-index:1100; opacity:0; transition:opacity .16s}
+  .hk-ov.open{display:flex; opacity:1}
+  .hk-card{background:var(--paper); border-radius:14px; max-width:540px; width:100%; max-height:calc(100vh - 60px); overflow-y:auto; box-shadow:0 16px 56px rgba(0,0,0,.30); transform:translateY(8px); transition:transform .16s}
+  .hk-ov.open .hk-card{transform:translateY(0)}
+  .hk-head{position:sticky; top:0; background:var(--paper); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 22px 12px; border-bottom:1px solid var(--line); z-index:2}
+  .hk-head .hk-k{font-size:11.5px; color:var(--navy); font-weight:500; letter-spacing:.04em; margin:0 0 2px}
+  .hk-head h4{margin:0; font-size:18px; font-weight:700; color:var(--navy-deep); line-height:1.34}
+  .hk-close{flex:none; border:1px solid var(--line-2); background:#fff; border-radius:8px; width:32px; height:32px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-soft)}
+  .hk-close:hover{background:var(--subtle); color:var(--navy)}
+  .hk-close svg{width:17px; height:17px}
+  .hk-body{padding:15px 22px 22px}
+  .hk-body p{margin:8px 0; font-size:14.5px; line-height:1.7}
+  .hk-figwrap{margin:13px auto 4px; max-width:380px}
+  .hk-figwrap canvas{display:block; width:100%}
+  .hk-ctl{display:flex; align-items:center; gap:12px; margin:8px 0 2px}
+  .hk-ctl label{font-size:13px; color:var(--ink-soft); white-space:nowrap; font-weight:500}
+  .hk-ctl input[type=range]{flex:1; accent-color:var(--navy); height:22px}
+  .hk-ctl .hk-out{font-size:15px; font-weight:700; color:var(--navy-deep); min-width:46px; text-align:right; font-feature-settings:"tnum"}
+  .hk-qrow{display:flex; flex-wrap:wrap; gap:7px; margin:6px 0 2px}
+  .hk-qbtn{font-size:13px; padding:4px 12px; border-radius:7px; border:1px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; transition:.12s}
+  .hk-qbtn:hover{background:var(--subtle); border-color:var(--navy-mid)}
+  .hk-qbtn.active{background:var(--navy); color:#fff; border-color:var(--navy)}
+  .hk-num{background:var(--subtle); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:11px 0; font-size:14px; color:var(--ink); line-height:1.65; font-feature-settings:"tnum"}
+  .hk-key{display:flex; gap:9px; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); border-radius:8px; padding:10px 13px; margin:11px 0; font-size:14px; color:var(--navy-deep); line-height:1.6}
+  .hk-key .hk-ico{flex:none; color:var(--navy); margin-top:1px}
+  .hk-key b{color:var(--navy-deep)}
+  /* --- hosoku P-scan: prose の <b>/<strong> に紺の下マーカー。開いている間に P で左→右へ再走査 --- */
+  .hk-body p b, .hk-body p strong{position:relative; z-index:0; font-weight:700; color:var(--navy-deep)}
+  .hk-body p b::after, .hk-body p strong::after{content:""; position:absolute; left:-.04em; right:-.04em; bottom:.04em; height:.34em; z-index:-1; background:var(--navy-tint); transform:scaleX(1); transform-origin:left center}
+  .hk-body p b.hk-pop::after, .hk-body p strong.hk-pop::after{animation:hk-sweep .5s cubic-bezier(.22,1,.36,1) both; animation-delay:var(--d,0s)}
+  @keyframes hk-sweep{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+  @media (prefers-reduced-motion:reduce){ .hk-body p b.hk-pop::after, .hk-body p strong.hk-pop::after{animation:none} }
+  /* --- シリーズのページ送りナビ --- */
+  .sernav{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin:26px 0 2px; padding-top:18px; border-top:1px solid var(--line); font-size:13.5px}
+  .sernav a{display:inline-flex; align-items:center; gap:7px; text-decoration:none; color:var(--ink-soft); border:1px solid var(--line-2); border-radius:8px; padding:8px 13px; background:#fff; transition:.13s; line-height:1.4}
+  .sernav a:hover{color:var(--navy); border-color:var(--navy-mid); background:var(--subtle)}
+  .sernav .sn-prev{justify-self:start} .sernav .sn-up{justify-self:center; font-weight:700} .sernav .sn-next{justify-self:end}
+  .sernav svg{width:15px; height:15px; flex:none}
+  @media(max-width:600px){ .sernav{grid-template-columns:1fr 1fr; gap:8px} .sernav .sn-up{grid-column:1 / -1; order:3} }
+</style>
+
+</head>
+<body>
+<!-- ============================================================================
+  TEMPLATE-SERIES — シリーズ（講義連動）用の教材ページ雛形。これは完全に動く作例
+  （スペクトル定理）で、そのまま scaffold を兼ねる。新規ページの作り方:
+    1) cp template-series.html dist/<シリーズ>/<name>.html
+    2) ページ内容（kicker→foot）・Script 2（MATERIAL CODE）・Script 3 の HK={} を差し替える
+    3) <style>・Script 1（Edu lib）・補足エンジン（helpers/open/close/P-scan/wiring）・
+       modal/zoom/admin の chrome は KEEP VERBATIM。nav の prev/next を直す。
+  数式 span は data-latex（単一 \）。コピーは data-from="<id>"。行列は bmatrix を setMath で充填。
+  単発（非シリーズ・統計など）の教材は template.html を使う。詳細は reference/series-orchestration.md。
+  ============================================================================ -->
+<!-- admin toggle: reveal/hide the LaTeX copy buttons (hidden by default for presentation) -->
+<button id="admin-toggle" class="admin-toggle" aria-pressed="false" title="管理者モード：数式の LaTeX コピーボタンを表示／非表示（スライド作成用）">
+  <span class="dot"></span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg>
+  <span>LaTeX</span>
+</button>
+<main class="page">
+  <div class="kicker"><span class="badge">ロジスティック回帰 ・ 3-9</span> 0か1かを、確率で予測する</div>
+  <h1>しきい値と混同行列 ― 4種類の当たり外れ</h1>
+  <p class="lead">モデルが返すのは確率 p。これを 0 か 1 の判定に変えるには、しきい値 τ を決めて「p≧τ なら陽性」とする（既定は 0.5）。すると予測は実際の正解と突き合わさり、<b>正しく検出（TP）・正しく除外（TN）・見逃し（FN）・過剰警告（FP）</b>の 4 種類に分かれる。これを並べたのが混同行列。τ を動かすと、見逃しと過剰警告が<b>綱引き</b>のように入れ替わる。</p>
+
+  <div class="callout navy intro">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+    <div style="flex:1; min-width:200px"><p class="ttl">しきい値・4セル・トレードオフ</p><p>しきい値 τ が判定をどう決めるか、混同行列の 4 セルが何を表すか、τ を動かすと見逃しと過剰警告がどう入れ替わるか、正解率だけを見る危うさを基礎から確かめる。</p></div>
+    <button class="btn-primary" id="open-basics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>基礎解説をひらく</button>
+  </div>
+
+  <details>
+    <summary>問題</summary>
+    <div class="d-body">
+      <p>合否モデルが各学生の合格確率 p を返す。しきい値 τ で「p≧τ なら合格と予測」とする。予測と実際の正解を突き合わせると、当たり外れは何種類に分かれるか。τ を上げ下げすると、見逃し（実際は合格なのに不合格と予測）と過剰警告（実際は不合格なのに合格と予測）はどう変わるか。</p>
+      <div class="mf"><span class="mf-math" id="q-x" data-latex=""></span><button class="cpy" data-from="q-x" aria-label="LaTeXをコピー"></button></div>
+      <p style="color:var(--ink-soft)">ヒント：τ を下げると陽性と判定しやすくなるので、見逃しは減るが過剰警告は増える。τ を上げると逆。両方を同時にゼロにはできない。</p>
+    </div>
+  </details>
+
+  <h2><span class="bar"></span>考え方</h2>
+  <div class="fbox">
+    <div class="frow"><span class="flab">しきい値ルール</span><span class="fmath" id="f-rule" data-latex=""></span><button class="cpy" data-from="f-rule" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">4 種類の当たり外れ</span><span class="fmath" id="f-four" data-latex=""></span><button class="cpy" data-from="f-four" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">正解率</span><span class="fmath" id="f-acc" data-latex=""></span><button class="cpy" data-from="f-acc" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">綱引き（トレードオフ）</span><span class="fmath" id="f-trade" data-latex=""></span><button class="cpy" data-from="f-trade" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">いまの値（実測）</span><span class="fmath" id="f-live" data-latex=""></span><button class="cpy" data-from="f-live" aria-label="LaTeXをコピー"></button></div>
+  </div>
+
+  <div class="callout navy" style="margin-top:16px">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg></span>
+    <div><p class="ttl">直感と数学のつなぎ</p><p>しきい値は「どれだけ確信したら陽性と呼ぶか」の線引き。低くすると疑わしきを拾い（見逃しは減るが過剰警告が増える）、高くすると確実なものだけを拾う（過剰警告は減るが見逃しが増える）。<b>見逃しと過剰警告のどちらが痛いか</b>で、線を引く場所を選ぶ。</p></div>
+  </div>
+
+  <h2><span class="bar"></span>インタラクティブ図</h2>
+  <p>「データとしきい値」表示では、横軸が勉強時間、縦軸が予測確率 p。各点は実際の合否（色）を表し、モデルの S字に沿って並ぶ。<span class="hl">しきい値 τ</span> の線より上を「合格」と予測する。線をまたいで色が合わない点が<span class="hl">誤分類</span>（見逃し・過剰警告）。「混同行列」表示に切り替えると、4 セルの数が集計される。τ を動かして綱引きを見る。</p>
+  <div class="figbox" id="fig2d">
+  <div class="zoomrow"><button class="fig-zoom" data-fig="fig2d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>拡大して見る</button></div>
+  <div class="panel">
+    <div class="qrow">
+      <span class="qcap">表示：</span>
+      <button class="qbtn qv active" data-view="data">データとしきい値</button>
+      <button class="qbtn qv" data-view="matrix">混同行列</button>
+    </div>
+    <div class="ctl-row">
+      <label class="sl">しきい値 τ</label>
+      <input type="range" id="tausl" min="0.1" max="0.9" step="0.05" value="0.5" aria-label="しきい値 τ">
+      <span class="sl-out" id="out-tau">0.50</span>
+    </div>
+    <div class="qrow">
+      <span class="qcap">例：</span>
+      <button class="qbtn qa" data-t="0.2">見逃しを防ぐ（低め）</button>
+      <button class="qbtn qa active" data-t="0.5">既定 0.5</button>
+      <button class="qbtn qa" data-t="0.8">確実だけ（高め）</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="mcard hl"><p class="mlab">正解率 Acc</p><p class="mval" id="m-acc">0.91</p></div>
+    <div class="mcard"><p class="mlab">見逃し FN</p><p class="mval" id="m-fn">2</p></div>
+    <div class="mcard"><p class="mlab">過剰警告 FP</p><p class="mval" id="m-fp">2</p></div>
+  </div>
+
+  <div class="legend" id="leg-data">
+    <span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#143150"/></svg>実際は合格</span>
+    <span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="#9a8f7e"/></svg>実際は不合格</span>
+    <span><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.4" fill="none" stroke="#c2641f" stroke-width="2.2"/></svg>誤分類</span>
+    <span><svg width="22" height="10" viewBox="0 0 22 10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="#2f5d8e" stroke-width="2.4" stroke-dasharray="5 3"/></svg>しきい値 τ</span>
+  </div>
+  <div class="legend" id="leg-matrix" style="display:none">
+    <span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2" fill="#dbe6f2" stroke="#2f5d8e"/></svg>正解（TP・TN）</span>
+    <span><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="1" width="12" height="12" rx="2" fill="#f4e0cf" stroke="#c2641f"/></svg>誤り（FN・FP）</span>
+  </div>
+  <div class="chart-wrap" style="height:340px"><canvas id="chart" role="img" aria-label="データ表示では、横軸が勉強時間、縦軸が予測確率で、実際の合否を色で表した点がS字に沿って並び、しきい値の水平線より上を合格と予測する。線をまたいで色が合わない点が誤分類として強調される。混同行列表示では、実際と予測を組にした2×2の表に、正しく検出・正しく除外・見逃し・過剰警告の数が入る。">しきい値による判定と、混同行列。</canvas></div>
+  <p class="cap" id="cap-t">しきい値 τ の線より上を合格と予測。線をまたいだ点が誤分類。τ を下げると見逃し（FN）が減って過剰警告（FP）が増え、上げると逆になる。両方を同時にゼロにはできない ── どちらの誤りを避けたいかで τ を選ぶ。</p>
+  </div>
+
+  <details>
+    <summary>答え・解説</summary>
+    <div class="d-body">
+      <div class="callout navy">
+        <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div><p class="ttl">当たり外れは 4 種類：正しく検出（TP）・正しく除外（TN）・見逃し（FN）・過剰警告（FP）。τ を下げると見逃しが減り過剰警告が増え、上げると逆。両方同時にゼロにはできない綱引きで、どちらの誤りが痛いかで τ を選ぶ。</p><p>まず、混同行列の 4 セルがそれぞれ何を表すのかを確かめる。 <button class="hk-chip" data-hk="four_cells"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>4 セルの意味 ？</button></p></div>
+      </div>
+      <p>τ を動かすと、見逃し（FN）と過剰警告（FP）が綱引きのように入れ替わる。低い τ は疑わしきを拾い、高い τ は確実なものだけを拾う。 <button class="hk-chip" data-hk="threshold_move"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>しきい値を動かす ？</button></p>
+      <p>見逃しと過剰警告のコストは、たいてい非対称。病気の見落としは重大なので τ を下げ、迷惑メール判定で大事なメールを弾くのは困るので τ を上げる。用途でしきい値を選ぶ。 <button class="hk-chip" data-hk="cost_asymmetry"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>コストの非対称 ？</button></p>
+      <p>正解率だけを見ると危うい。陽性がまれなデータでは「全部陰性」と答えるだけで高い正解率が出るが、肝心の陽性を一つも拾えていない。次ページの適合率・再現率へつながる。 <button class="hk-chip" data-hk="accuracy_trap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>正解率の罠 ？</button></p>
+    </div>
+  </details>
+
+  <div class="zoom-ov" id="zoom" role="dialog" aria-modal="true" aria-label="図の拡大表示">
+    <div class="zoom-stage">
+      <button class="zoom-close" id="zoom-close" aria-label="拡大を閉じる"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>閉じる</button>
+      <div id="zoom-host"></div>
+    </div>
+  </div>
+
+  <hr class="div">
+  <p class="foot">正解率だけでは、まれな陽性を見逃す危うさが隠れると分かった。次は、陽性をどれだけ取りこぼさないか（再現率）と、陽性と言った予測がどれだけ当たるか（適合率）を切り分ける。</p>
+
+  <nav class="sernav" aria-label="ページ送り">
+    <a class="sn-prev" href="regularization.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>前：正則化と完全分離</a>
+    <a class="sn-up" href="index.html">一覧へ</a>
+    <a class="sn-next" href="metrics.html">次：評価指標（適合率・再現率）<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </nav>
+</main>
+
+<!-- pop-out fundamentals. REQUIRED. Each section: prose + formula(s) + copy + (>=1 chart). -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <div><p class="mh-k">基礎解説</p><h2 id="modal-title">しきい値と混同行列</h2></div>
+      <button class="modal-close" id="modal-close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <h3>1. しきい値 ― 確率を判定に変える</h3>
+      <p>モデルが返すのは 0 と 1 のあいだの確率 p。実務では「陽性か陰性か」を決めねばならない。そこで<b>しきい値 τ</b> を置き、p≧τ なら陽性、そうでなければ陰性と判定する。既定は τ=0.5 だが、これは絶対ではない。τ を下げれば陽性と判定しやすくなり、上げれば慎重になる。線をどこに引くかは、後で用途に応じて選ぶ。</p>
+      <div class="mf"><span class="mf-math" id="fm-rule" data-latex=""></span><button class="cpy" data-from="fm-rule" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:380px; margin:6px auto 0"><canvas id="m-rule" role="img" aria-label="予測確率の帯の上にしきい値の線を引き、線より上を陽性、下を陰性と判定する図。">τ の線より上が陽性、下が陰性。</canvas></div>
+      <div class="mnote">確率 p を、しきい値 τ で 0/1 の判定に変える。τ は後で選べる。</div>
+
+      <h3>2. 混同行列 ― 4 種類の当たり外れ</h3>
+      <p>予測（陽性/陰性）と実際（陽性/陰性）を組み合わせると、4 通り。<b>TP（正しく検出）</b>＝実際も予測も陽性。<b>TN（正しく除外）</b>＝実際も予測も陰性。<b>FN（見逃し）</b>＝実際は陽性なのに陰性と予測。<b>FP（過剰警告）</b>＝実際は陰性なのに陽性と予測。TP と TN が正解、FN と FP が誤り。これを 2×2 に並べたのが混同行列。</p>
+      <div class="mf"><span class="mf-math" id="fm-cm" data-latex=""></span><button class="cpy" data-from="fm-cm" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:400px; margin:6px auto 0"><canvas id="m-cm" role="img" aria-label="実際と予測を行と列にした2×2の表。対角のTPとTNが正解、非対角のFNとFPが誤りで色分けされている図。">2×2 で、対角が正解、非対角が誤り。</canvas></div>
+      <div class="mnote">FN は「取りこぼし」、FP は「空振り」。同じ誤りでも意味が違う。</div>
+
+      <h3>3. トレードオフとコストの非対称</h3>
+      <p>τ を下げると陽性判定が増え、見逃し（FN）は減るが過剰警告（FP）が増える。上げると逆。<b>両方を同時にゼロにはできない</b>。どちらの誤りが痛いかは用途で違う。病気の検診では見逃し（FN）が命に関わるので τ を下げて拾いにいく。迷惑メール判定では大事なメールを弾く過剰警告（FP）が困るので τ を上げて慎重にする。しきい値は、この綱引きのどこで手を打つかの選択。</p>
+      <div class="mf"><span class="mf-math" id="fm-trade" data-latex=""></span><button class="cpy" data-from="fm-trade" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:400px; margin:6px auto 0"><canvas id="m-trade" role="img" aria-label="陰性と陽性のスコア分布が重なり、しきい値の線を境に、陰性の右側が過剰警告、陽性の左側が見逃しとして塗り分けられる図。線を動かすと二つの面積が入れ替わる。">重なりの中で、τ が二つの誤りを配分する。</canvas></div>
+      <div class="mnote">FN と FP のコストは非対称。用途に応じて τ を選ぶ。次は、この綱引きを測る指標へ。</div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ============================ Edu lib — KEEP VERBATIM ============================
+   data-latex rendering + copy buttons, modal, math + chart helpers, theme.
+   Material code (next <script>) uses window.Edu.* and window.setMath().
+   ================================================================================ */
+(function(){
+  var gpid=0;
+  function renderMath(el){ if(!el) return; var s=el.getAttribute('data-latex')||''; if(window.katex){ katex.render(s,el,{throwOnError:false}); } else { el.textContent=s; } }
+  function renderAllMath(root){ (root||document).querySelectorAll('[data-latex]').forEach(renderMath); }
+  function setMath(id,latex){ var el=document.getElementById(id); if(!el) return; el.setAttribute('data-latex',latex); renderMath(el); }
+
+  var ICO_COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  var ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var DEF=ICO_COPY+'<span>LaTeX</span>', OK=ICO_OK+'<span>コピー</span>';
+  function initCopy(){ document.querySelectorAll('.cpy').forEach(function(b){ b.innerHTML=DEF; }); }
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){ return navigator.clipboard.writeText(t); }
+    return new Promise(function(res,rej){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ document.execCommand('copy'); res(); }catch(e){ rej(e); } document.body.removeChild(ta); });
+  }
+  function flash(b){ b.classList.add('done'); b.innerHTML=OK; setTimeout(function(){ b.classList.remove('done'); b.innerHTML=DEF; },1200); }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.cpy'); if(!b) return;
+    var t=b.getAttribute('data-latex');
+    if(!t&&b.getAttribute('data-from')){ var src=document.getElementById(b.getAttribute('data-from')); t=src?src.getAttribute('data-latex'):''; }
+    copyText(t||'').then(function(){ flash(b); }).catch(function(){ flash(b); });
+  });
+
+  function EduModal(overlayId,onFirstOpen){
+    var ov=document.getElementById(overlayId); var opened=false;
+    function open(){ ov.classList.add('open'); document.body.style.overflow='hidden'; if(!opened){ opened=true; if(onFirstOpen) onFirstOpen(); } }
+    function close(){ ov.classList.remove('open'); document.body.style.overflow=''; }
+    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.classList.contains('open')) close(); });
+    return { open:open, close:close, overlay:ov };
+  }
+
+  function round1(x){ var r=Math.round(x*10)/10; return (r%1===0)?r.toFixed(0):r.toFixed(1); }
+  function poissonPMF(lam,kMax){ var a=new Array(kMax+1); var p=Math.exp(-lam); a[0]=p; for(var k=1;k<=kMax;k++){ p=p*lam/k; a[k]=p; } return a; }
+  function factorial(n){ var f=1; for(var i=2;i<=n;i++) f*=i; return f; }
+  function binomPMF(n,p){ var a=new Array(n+1); var q=Math.pow(1-p,n); a[0]=q; for(var k=1;k<=n;k++){ q=q*((n-k+1)/k)*(p/(1-p)); a[k]=q; } return a; }
+
+  function pxForK(c,v){ var ar=c.chartArea,n=c.data.labels.length,k0=c.data.labels[0],idx=v-k0; if(idx<-0.5||idx>n-0.5) return null; var slot=(ar.right-ar.left)/n; return ar.left+(idx+0.5)*slot; }
+  function makeGuidePlugin(getGuides,isHidden){
+    return { id:'guides'+(gpid++), afterDatasetsDraw:function(c){
+      if(isHidden&&isHidden()) return; var ctx=c.ctx,ar=c.chartArea;
+      getGuides().forEach(function(g){ var px=pxForK(c,g.value); if(px==null) return;
+        ctx.save(); ctx.beginPath(); ctx.setLineDash([5,4]); ctx.lineWidth=1.5; ctx.strokeStyle=g.color;
+        ctx.moveTo(px,ar.top); ctx.lineTo(px,ar.bottom); ctx.stroke(); ctx.setLineDash([]);
+        if(g.label){ ctx.font='700 12px "Zen Kaku Gothic New",sans-serif'; ctx.fillStyle=g.color; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(g.label,px,ar.top+3); }
+        ctx.restore();
+      });
+    }};
+  }
+  function makeStemsPlugin(thr){ thr=(thr==null)?0.001:thr;
+    return { id:'stems'+(gpid++), beforeDatasetsDraw:function(c){
+      var ctx=c.ctx,y0=c.scales.y.getPixelForValue(0);
+      c.data.datasets.forEach(function(ds,i){ var meta=c.getDatasetMeta(i); if(meta.hidden) return;
+        ctx.save(); ctx.strokeStyle=ds.borderColor; ctx.globalAlpha=0.5; ctx.lineWidth=1.4;
+        meta.data.forEach(function(pt,j){ if(ds.data[j]<thr) return; ctx.beginPath(); ctx.moveTo(pt.x,y0); ctx.lineTo(pt.x,pt.y); ctx.stroke(); });
+        ctx.restore();
+      });
+    }};
+  }
+
+  /* Drag-handles on a Chart.js scatter (mouse + touch). getHandles() returns the
+     grabbable tips [{x,y,id},…] in data space; onMove(id,x,y) fires during a drag
+     with clamped data coords, and the material redraws from its own state. Wire the
+     drag once, after the chart is built. Proven in dist/内積空間/{gram_schmidt,
+     orthonormal_basis}. opts: {radius=18, clampX:[min,max], clampY:[min,max]}. */
+  function makeDraggable(chart, getHandles, onMove, opts){
+    opts=opts||{}; var R=opts.radius||18, cv=chart.canvas, drag=null, cx=opts.clampX, cy=opts.clampY;
+    cv.style.touchAction='none';
+    function at(e){ var r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+    function cl(v,b){ return !b?v:(v<b[0]?b[0]:(v>b[1]?b[1]:v)); }
+    function near(p){ var hs=getHandles(), id=null, bd=R, i, h, d;
+      for(i=0;i<hs.length;i++){ h=hs[i];
+        d=Math.hypot(chart.scales.x.getPixelForValue(h.x)-p[0], chart.scales.y.getPixelForValue(h.y)-p[1]);
+        if(d<=bd){ bd=d; id=h.id; } }
+      return id; }
+    cv.addEventListener('pointermove',function(e){ var p=at(e);
+      if(drag){ onMove(drag, cl(chart.scales.x.getValueForPixel(p[0]),cx), cl(chart.scales.y.getValueForPixel(p[1]),cy)); }
+      else { cv.style.cursor = near(p)?'grab':'default'; } });
+    cv.addEventListener('pointerdown',function(e){ var id=near(at(e)); if(!id) return; drag=id;
+      try{ cv.setPointerCapture(e.pointerId); }catch(_){} cv.style.cursor='grabbing'; e.preventDefault(); });
+    function end(){ drag=null; cv.style.cursor='default'; }
+    cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+    return { dragging:function(){ return !!drag; } };
+  }
+
+  var THEME={ NORMAL:'#2f5d8e', ANOM:'#c2641f', MEAN:'#143150', SIG:'#b45309', grid:'rgba(20,30,45,0.06)', tick:'#6b6a66' };
+
+  window.setMath=setMath;
+  window.Edu={ renderMath:renderMath, renderAllMath:renderAllMath, setMath:setMath, EduModal:EduModal,
+    MathLib:{ round1:round1, poissonPMF:poissonPMF, factorial:factorial, binomPMF:binomPMF },
+    pxForK:pxForK, makeGuidePlugin:makeGuidePlugin, makeStemsPlugin:makeStemsPlugin, makeDraggable:makeDraggable, THEME:THEME };
+
+  function initAdmin(){ var t=document.getElementById('admin-toggle'); if(!t) return;
+    t.addEventListener('click',function(){ var on=document.body.classList.toggle('admin'); t.setAttribute('aria-pressed', on?'true':'false'); }); }
+
+  initCopy();
+  renderAllMath();
+  initAdmin();
+})();
+</script>
+
+<script>
+/* ===================== MATERIAL CODE（FILL）— 09 しきい値と混同行列 =====================
+   主図(自作canvas #chart): view=data → S字＋実クラス色の点＋τ水平線＋誤分類リング。view=matrix → 2×2混同行列。
+   基礎解説(自作canvas): m-rule=確率帯とτ / m-cm=混同行列の型 / m-trade=分布の重なりとτ。
+   共有ヘルパー(sig/CDATA/pc/conf)は Script3 冒頭にも定義（HK 図が使う）。
+   ============================================================================== */
+(function(){
+  var NAVY='#143150', BLUE='#2f5d8e', GRAY='#8d8c87', TAN='#9a8f7e', WARM='#c2641f';
+  var COK='#dbe6f2', CERR='#f4e0cf';
+  function sig(z){ z=Math.min(Math.max(z,-40),40); return 1/(1+Math.exp(-z)); }
+  var X0C=6, BHAT=1.084;
+  var CDATA=(function(){ var s=(20260723)>>>0; function g(){ s=(Math.imul(s,1103515245)+12345)>>>0; return ((s>>>8)&0xffff)/0x10000; } var a=[]; for(var i=0;i<46;i++){ var x=0.5+g()*11.0; var p=sig(1.15*(x-6.0)); a.push({x:x,y:(g()<p)?1:0}); } return a; })();
+  function pc(x){ return sig(BHAT*(x-X0C)); }
+  function conf(tau){ var TP=0,TN=0,FP=0,FN=0; for(var i=0;i<CDATA.length;i++){ var yh=(pc(CDATA[i].x)>=tau)?1:0, y=CDATA[i].y; if(y&&yh)TP++; else if(!y&&!yh)TN++; else if(!y&&yh)FP++; else FN++; } return {TP:TP,TN:TN,FP:FP,FN:FN,n:CDATA.length,acc:(TP+TN)/CDATA.length}; }
+
+  function initStatics(){
+    Edu.setMath('q-x','\\hat y=\\mathbf{1}\\{p\\ge\\tau\\}\\ \\Rightarrow\\ \\{TP,\\ TN,\\ FN,\\ FP\\}=?');
+    Edu.setMath('f-rule','\\hat y=1\\iff p\\ge\\tau\\qquad(\\text{既定 }\\tau=0.5)');
+    Edu.setMath('f-four','TP\\ \\text{正しく検出},\\ TN\\ \\text{正しく除外},\\ FN\\ \\text{見逃し},\\ FP\\ \\text{過剰警告}');
+    Edu.setMath('f-acc','\\text{Acc}=\\dfrac{TP+TN}{TP+TN+FP+FN}');
+    Edu.setMath('f-trade','\\tau\\downarrow\\ \\Rightarrow\\ FN\\downarrow,\\ FP\\uparrow;\\qquad \\tau\\uparrow\\ \\Rightarrow\\ FN\\uparrow,\\ FP\\downarrow');
+  }
+  initStatics();
+
+  function plate(c,tx,x,y,col,b){ b=b||12; c.save(); c.font='700 '+b+'px "Zen Kaku Gothic New",sans-serif'; var w=c.measureText(tx).width,p=b*0.42,ph=b+6;
+    var rx=x-w/2-p,ry=y-ph/2,rw=w+2*p,rh=ph,rr=6;
+    c.fillStyle='rgba(255,255,255,0.95)'; c.beginPath(); c.moveTo(rx+rr,ry); c.arcTo(rx+rw,ry,rx+rw,ry+rh,rr); c.arcTo(rx+rw,ry+rh,rx,ry+rh,rr); c.arcTo(rx,ry+rh,rx,ry,rr); c.arcTo(rx,ry,rx+rw,ry,rr); c.closePath(); c.fill(); c.strokeStyle='rgba(20,30,45,0.08)'; c.lineWidth=1; c.stroke();
+    c.fillStyle=col; c.textAlign='center'; c.textBaseline='middle'; c.fillText(tx,x,y); c.restore(); }
+
+  var state={ tau:0.5, view:'data' }, ZOOM=1;
+
+  function fitMain(cv){ var wrap=cv.parentNode, W=Math.max(280,wrap.clientWidth||600), H=wrap.clientHeight||340, dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c:c,W:W,H:H}; }
+
+  function drawData(c,W,H,z){ var pad=46, x0=pad, x1=W-pad+6, y0=H-pad, y1=pad-2, tau=state.tau;
+    var XMIN=0.5,XMAX=11.5; function X(x){return x0+(x-XMIN)/(XMAX-XMIN)*(x1-x0);} function Y(p){return y0-p*(y0-y1);}
+    // predict-positive shading (p>=tau)
+    c.fillStyle='rgba(47,93,142,0.05)'; c.fillRect(x0,y1,x1-x0,Y(tau)-y1);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.3; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+    c.fillStyle='#74726b'; c.font='700 '+(11*z)+'px "Zen Kaku Gothic New",sans-serif'; c.textAlign='right'; c.textBaseline='middle'; [0,0.5,1].forEach(function(p){ c.fillText(p.toFixed(1),x0-6,Y(p)); });
+    c.textAlign='center'; c.textBaseline='top'; [2,4,6,8,10].forEach(function(x){ c.fillText(x,X(x),y0+5); });
+    c.fillText('勉強時間 x（時間）',X(6),y0+20*z); c.save(); c.translate(x0-28,(y0+y1)/2); c.rotate(-Math.PI/2); c.fillText('予測確率 p',0,0); c.restore();
+    // sigmoid
+    c.strokeStyle=BLUE; c.lineWidth=2.4*z; c.beginPath(); var f=true; for(var x=XMIN;x<=XMAX+1e-9;x+=0.04){ var p=pc(x); if(f){c.moveTo(X(x),Y(p));f=false;} else c.lineTo(X(x),Y(p)); } c.stroke();
+    // threshold line
+    c.strokeStyle=BLUE; c.lineWidth=2.0*z; c.setLineDash([5,3]); c.beginPath(); c.moveTo(x0,Y(tau)); c.lineTo(x1,Y(tau)); c.stroke(); c.setLineDash([]);
+    plate(c,'しきい値 τ='+tau.toFixed(2),X(1.9),Y(tau)-0.5,BLUE,10.5*z);
+    // decision boundary in x where pc(x)=tau
+    var xb=X0C+Math.log(tau/(1-tau))/BHAT; if(xb>XMIN&&xb<XMAX){ c.strokeStyle='#d8b9a2'; c.lineWidth=1.4*z; c.setLineDash([3,3]); c.beginPath(); c.moveTo(X(xb),y1); c.lineTo(X(xb),y0); c.stroke(); c.setLineDash([]); }
+    // points
+    for(var i=0;i<CDATA.length;i++){ var px=X(CDATA[i].x), py=Y(pc(CDATA[i].x)); var y=CDATA[i].y, yh=(pc(CDATA[i].x)>=tau)?1:0; var mis=(y!==yh);
+      if(mis){ c.strokeStyle=WARM; c.lineWidth=2.4*z; c.beginPath(); c.arc(px,py,7.2*z,0,7); c.stroke(); }
+      c.fillStyle=(y===1)?NAVY:TAN; c.strokeStyle='#fff'; c.lineWidth=1.4*z; c.beginPath(); c.arc(px,py,4.8*z,0,7); c.fill(); c.stroke(); }
+    plate(c,'この上を「合格」と予測',X(9.0),Y(Math.min(0.97,tau+0.16)),'#4a6a93',10*z);
+    return conf(tau); }
+
+  function cell(c,x,y,w,h,fill,stroke,big,lab,sub,z){ c.fillStyle=fill; c.strokeStyle=stroke; c.lineWidth=1.6*z;
+    c.beginPath(); c.rect(x,y,w,h); c.fill(); c.stroke();
+    c.fillStyle='#2b2a28'; c.font='800 '+(26*z)+'px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(big,x+w/2,y+h*0.40);
+    c.fillStyle=stroke; c.font='800 '+(12*z)+'px "Zen Kaku Gothic New",sans-serif'; c.fillText(lab,x+w/2,y+h*0.66);
+    c.fillStyle='#6f6e69'; c.font='600 '+(10.5*z)+'px "Zen Kaku Gothic New",sans-serif'; c.fillText(sub,x+w/2,y+h*0.82); }
+
+  function drawMatrix(c,W,H,z){ var cf=conf(state.tau);
+    var mx=W*0.30, my=54*z, gw=Math.min((W-mx-30),300*z), cellw=gw/2, cellh=Math.min(cellw*0.82,118*z);
+    // headers
+    c.fillStyle='#5b5a54'; c.font='800 '+(12.5*z)+'px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    c.fillText('予測',mx+gw/2,my-20*z);
+    c.fillText('陽性（合格）',mx+cellw*0.5,my-4*z); c.fillText('陰性（不合格）',mx+cellw*1.5,my-4*z);
+    c.save(); c.translate(mx-46*z,my+cellh); c.rotate(-Math.PI/2); c.fillText('実際',0,0); c.restore();
+    c.textAlign='right'; c.fillText('陽性（合格）',mx-8*z,my+cellh*0.5); c.fillText('陰性（不合格）',mx-8*z,my+cellh*1.5);
+    cell(c,mx,my,cellw,cellh,COK,BLUE,cf.TP,'TP','正しく検出',z);
+    cell(c,mx+cellw,my,cellw,cellh,CERR,WARM,cf.FN,'FN','見逃し',z);
+    cell(c,mx,my+cellh,cellw,cellh,CERR,WARM,cf.FP,'FP','過剰警告',z);
+    cell(c,mx+cellw,my+cellh,cellw,cellh,COK,BLUE,cf.TN,'TN','正しく除外',z);
+    c.fillStyle='#494843'; c.font='700 '+(12.5*z)+'px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top';
+    c.fillText('τ='+state.tau.toFixed(2)+'　正解率 ='+cf.acc.toFixed(3)+'　（'+(cf.TP+cf.TN)+'／'+cf.n+'）',mx+gw/2,my+cellh*2+16*z);
+    return cf; }
+
+  function drawMain(){ var cv=document.getElementById('chart'); if(!cv) return; var d=fitMain(cv), c=d.c, W=d.W, H=d.H, z=ZOOM;
+    c.clearRect(0,0,W,H);
+    var cf=(state.view==='data')?drawData(c,W,H,z):drawMatrix(c,W,H,z);
+    document.getElementById('out-tau').textContent=state.tau.toFixed(2);
+    document.getElementById('m-acc').textContent=cf.acc.toFixed(2);
+    document.getElementById('m-fn').textContent=cf.FN;
+    document.getElementById('m-fp').textContent=cf.FP;
+    Edu.setMath('f-live','\\tau='+state.tau.toFixed(2)+':\\ TP='+cf.TP+',\\ TN='+cf.TN+',\\ FN='+cf.FN+',\\ FP='+cf.FP+',\\ \\text{Acc}='+cf.acc.toFixed(3)); }
+
+  var tausl=document.getElementById('tausl');
+  tausl.addEventListener('input',function(){ state.tau=parseFloat(this.value); syncQA(); drawMain(); });
+  function syncQA(){ document.querySelectorAll('.qa').forEach(function(b){ b.classList.toggle('active', Math.abs(parseFloat(b.dataset.t)-state.tau)<1e-9); }); }
+  document.querySelectorAll('.qa').forEach(function(b){ b.addEventListener('click',function(){ state.tau=parseFloat(this.dataset.t); tausl.value=state.tau; syncQA(); drawMain(); }); });
+  document.querySelectorAll('.qv').forEach(function(b){ b.addEventListener('click',function(){ state.view=this.dataset.view; document.querySelectorAll('.qv').forEach(function(x){x.classList.toggle('active',x===b);});
+    document.getElementById('leg-data').style.display = state.view==='data'?'':'none';
+    document.getElementById('leg-matrix').style.display = state.view==='matrix'?'':'none';
+    drawMain(); }); });
+  drawMain(); syncQA();
+  var _rt; window.addEventListener('resize',function(){ clearTimeout(_rt); _rt=setTimeout(drawMain,120); });
+
+  var zoomOv=document.getElementById('zoom'), zhost=document.getElementById('zoom-host'), curFig=null, phn=null;
+  function openZoom(id){ var fig=document.getElementById(id); if(!fig)return; curFig=fig; phn=document.createElement('div'); fig.parentNode.insertBefore(phn,fig); zhost.appendChild(fig); fig.classList.add('zoomed'); zoomOv.classList.add('open'); document.body.style.overflow='hidden'; ZOOM=1.55; setTimeout(drawMain,50); }
+  function closeZoom(){ if(!curFig)return; curFig.classList.remove('zoomed'); phn.parentNode.insertBefore(curFig,phn); phn.remove(); zoomOv.classList.remove('open'); document.body.style.overflow=''; curFig=null; phn=null; ZOOM=1; setTimeout(drawMain,50); }
+  document.querySelectorAll('.fig-zoom').forEach(function(b){ b.addEventListener('click',function(){ openZoom(this.dataset.fig); }); });
+  var zc=document.getElementById('zoom-close'); if(zc) zc.addEventListener('click', closeZoom);
+  if(zoomOv) zoomOv.addEventListener('click',function(e){ if(e.target===zoomOv) closeZoom(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&zoomOv&&zoomOv.classList.contains('open')) closeZoom(); });
+
+  function sizeCanvas(cv,H){ var wrap=cv.parentNode, W=Math.max(280,Math.min(wrap.clientWidth||400,400)), dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c:c,W:W,H:H}; }
+
+  function drawMRule(){ var cv=document.getElementById('m-rule'); if(!cv) return; var d=sizeCanvas(cv,180), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var pad=26, x0=pad+14, x1=W-pad, y0=H-pad-6, y1=pad; var tau=0.5; function X(x){return x0+(x-0.5)/11*(x1-x0);} function Y(p){return y0-p*(y0-y1);}
+    c.fillStyle='rgba(47,93,142,0.06)'; c.fillRect(x0,y1,x1-x0,Y(tau)-y1);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+    c.strokeStyle=BLUE; c.lineWidth=2.4; c.beginPath(); var f=true; for(var x=0.5;x<=11.5+1e-9;x+=0.05){ if(f){c.moveTo(X(x),Y(pc(x)));f=false;} else c.lineTo(X(x),Y(pc(x))); } c.stroke();
+    c.strokeStyle=BLUE; c.lineWidth=2; c.setLineDash([5,3]); c.beginPath(); c.moveTo(x0,Y(tau)); c.lineTo(x1,Y(tau)); c.stroke(); c.setLineDash([]);
+    for(var i=0;i<CDATA.length;i++){ c.fillStyle=CDATA[i].y===1?NAVY:TAN; c.strokeStyle='#fff'; c.lineWidth=1.2; c.beginPath(); c.arc(X(CDATA[i].x),Y(pc(CDATA[i].x)),3.6,0,7); c.fill(); c.stroke(); }
+    plate(c,'陽性と予測',X(9.4),Y(0.80),'#4a6a93',10); plate(c,'陰性と予測',X(2.2),Y(0.20),'#8a8072',10);
+    plate(c,'τ=0.5',x0+30,Y(tau),BLUE,10);
+    c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('予測確率 p を τ で二分',W/2,H-13); }
+
+  function drawMCM(){ var cv=document.getElementById('m-cm'); if(!cv) return; var d=sizeCanvas(cv,215), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var mx=W*0.30, my=40, gw=Math.min(W-mx-16,232), cw=gw/2, ch=Math.min(cw*0.78,72);
+    c.fillStyle='#5b5a54'; c.font='800 11.5px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('予測',mx+gw/2,my-22);
+    c.font='700 10.5px "Zen Kaku Gothic New",sans-serif'; c.fillText('陽性',mx+cw*0.5,my-6); c.fillText('陰性',mx+cw*1.5,my-6);
+    c.save(); c.translate(mx-34,my+ch); c.rotate(-Math.PI/2); c.font='800 11.5px "Zen Kaku Gothic New",sans-serif'; c.fillText('実際',0,0); c.restore();
+    c.font='700 10.5px "Zen Kaku Gothic New",sans-serif'; c.textAlign='right'; c.fillText('陽性',mx-6,my+ch*0.5); c.fillText('陰性',mx-6,my+ch*1.5);
+    function cc(x,y,fill,st,lab,sub){ c.fillStyle=fill; c.strokeStyle=st; c.lineWidth=1.5; c.beginPath(); c.rect(x,y,cw,ch); c.fill(); c.stroke();
+      c.fillStyle=st; c.font='800 13px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle'; c.fillText(lab,x+cw/2,y+ch*0.36);
+      c.fillStyle='#5c5b56'; c.font='600 10px "Zen Kaku Gothic New",sans-serif'; c.fillText(sub,x+cw/2,y+ch*0.68); }
+    cc(mx,my,COK,BLUE,'TP','正しく検出'); cc(mx+cw,my,CERR,WARM,'FN','見逃し');
+    cc(mx,my+ch,CERR,WARM,'FP','過剰警告'); cc(mx+cw,my+ch,COK,BLUE,'TN','正しく除外');
+    c.fillStyle='#6f6e69'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('対角＝正解、非対角＝誤り',W/2,H-15); }
+
+  function drawMTrade(){ var cv=document.getElementById('m-trade'); if(!cv) return; var d=sizeCanvas(cv,210), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var pad=24, x0=pad+4, x1=W-pad, y0=H-pad-14, y1=pad+6; var tau=0.52;
+    function X(s){return x0+s*(x1-x0);} function Y(v){return y0-v*(y0-y1);}
+    function gauss(s,m,sd){ return Math.exp(-0.5*((s-m)/sd)*((s-m)/sd)); }
+    var mNeg=0.36,mPos=0.66,sd=0.13;
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.stroke();
+    // FP area = negatives right of tau ; FN area = positives left of tau
+    c.fillStyle='rgba(194,100,31,0.16)'; c.beginPath(); c.moveTo(X(tau),y0); for(var s=tau;s<=1.001;s+=0.01){ c.lineTo(X(s),Y(gauss(s,mNeg,sd))); } c.lineTo(x1,y0); c.closePath(); c.fill();
+    c.fillStyle='rgba(154,143,126,0.20)'; c.beginPath(); c.moveTo(X(0),y0); for(s=0;s<=tau+1e-9;s+=0.01){ c.lineTo(X(s),Y(gauss(s,mPos,sd))); } c.lineTo(X(tau),y0); c.closePath(); c.fill();
+    // curves
+    c.strokeStyle=TAN; c.lineWidth=2.2; c.beginPath(); f=true; for(s=0;s<=1.001;s+=0.01){ if(f){c.moveTo(X(s),Y(gauss(s,mNeg,sd)));f=false;} else c.lineTo(X(s),Y(gauss(s,mNeg,sd))); } c.stroke();
+    c.strokeStyle=NAVY; c.lineWidth=2.4; c.beginPath(); f=true; for(s=0;s<=1.001;s+=0.01){ if(f){c.moveTo(X(s),Y(gauss(s,mPos,sd)));f=false;} else c.lineTo(X(s),Y(gauss(s,mPos,sd))); } c.stroke();
+    c.strokeStyle=BLUE; c.lineWidth=2; c.setLineDash([5,3]); c.beginPath(); c.moveTo(X(tau),y0); c.lineTo(X(tau),y1); c.stroke(); c.setLineDash([]);
+    plate(c,'しきい値 τ',X(tau),y1+4,BLUE,10);
+    plate(c,'陰性',X(mNeg),Y(1)-8,'#8a8072',10); plate(c,'陽性',X(mPos),Y(1)-8,NAVY,10);
+    plate(c,'過剰警告 FP',X(0.80),Y(0.28),'#a15a1e',9.5); plate(c,'見逃し FN',X(0.50),Y(0.24),'#7c766a',9.5);
+    c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('スコアの重なり ── τ が二つの誤りを配分',W/2,H-13); }
+
+  function initStatics2(){
+    Edu.setMath('fm-rule','\\hat y=\\begin{cases}1 & p\\ge\\tau\\\\[2pt]0 & p<\\tau\\end{cases}');
+    Edu.setMath('fm-cm','\\begin{array}{c|cc} & \\hat y{=}1 & \\hat y{=}0\\\\\\hline y{=}1 & TP & FN\\\\ y{=}0 & FP & TN\\end{array}');
+    Edu.setMath('fm-trade','\\tau\\downarrow\\Rightarrow FN\\downarrow,\\,FP\\uparrow\\ ;\\quad \\text{コスト}=c_{FN}FN+c_{FP}FP');
+  }
+
+  var modal=Edu.EduModal('overlay', function(){ initStatics2(); setTimeout(function(){ drawMRule(); drawMCM(); drawMTrade(); },60); });
+  document.getElementById('open-basics').addEventListener('click', modal.open);
+  document.getElementById('modal-close').addEventListener('click', modal.close);
+})();
+</script>
+<div class="hk-ov" id="hk-ov" role="dialog" aria-modal="true" aria-label="補足">
+  <div class="hk-card">
+    <div class="hk-head"><div><p class="hk-k">補足</p><h4>—</h4></div>
+      <button class="hk-close" aria-label="補足を閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="hk-body"></div>
+  </div>
+</div>
+<script>
+/* ===================== HOSOKU（補足）— kit-native pop-outs（紺アカデミックに翻案した /hosoku 層）====
+   この <script> = 補足レイヤーのエンジン本体。helpers（rrect/plate/arrow/fit/para）と A バンドル、
+   open/close/P-scan/チップ配線は KEEP VERBATIM。差し替えるのは下の HK={...} の中身だけ（FILL）。
+   各エントリ: { k:小ラベル, title:大見出し, html:本文（prose+検算 hk-num+目から鱗 hk-key+図枠 FW()）,
+   fig:function(cv,A){ …動く canvas… } }。チップは本文中に <button class="hk-chip" data-hk="KEY">。
+   開いている間 P で本文 <b>/<strong> のマーカーが左→右に走る。詳細は reference/hosoku-layer.md。
+   ================================================================================================ */
+(function(){
+  if(!window.Edu) return;
+  var DEG=Math.PI/180, R2=Math.SQRT1_2;
+  var NAVY='#143150', BLUE='#2f5d8e', TAN='#9a8f7e', GRAY='#8d8c87', GREEN='#1f6f4f', SLATE='#8a8f9c';
+  function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function plate(c,t,x,y,col,b){ b=b||12.5; c.save(); c.font='700 '+b+'px "Zen Kaku Gothic New",sans-serif'; var w=c.measureText(t).width,p=b*0.42,ph=b+6;
+    c.fillStyle='rgba(255,255,255,0.95)'; rrect(c,x-w/2-p,y-ph/2,w+2*p,ph,6); c.fill(); c.strokeStyle='rgba(20,30,45,0.08)'; c.lineWidth=1; rrect(c,x-w/2-p,y-ph/2,w+2*p,ph,6); c.stroke();
+    c.fillStyle=col; c.textAlign='center'; c.textBaseline='middle'; c.fillText(t,x,y); c.restore(); }
+  function arrow(c,x1,y1,x2,y2,col,w,dash){ var a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1),h=Math.min(11,Math.max(6,L*0.26)),s=0.4,bx=x2-h*0.86*Math.cos(a),by=y2-h*0.86*Math.sin(a);
+    c.save(); c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w; c.lineCap='round'; c.lineJoin='round'; c.setLineDash(dash||[]); c.beginPath(); c.moveTo(x1,y1); c.lineTo(bx,by); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-h*Math.cos(a-s),y2-h*Math.sin(a-s)); c.lineTo(x2-h*Math.cos(a+s),y2-h*Math.sin(a+s)); c.closePath(); c.fill(); c.restore(); }
+  function fit(cv){ var wrap=cv.parentNode, w=wrap.clientWidth||340, W=Math.max(260,Math.min(w,380)), H=Math.round(W*0.72), dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {ctx:c,W:W,H:H}; }
+  function para(c,W,H,fn,roots,curX){ var L0=-1,L1=6,pad=26;
+    function X(l){ return pad+(l-L0)/(L1-L0)*(W-2*pad); }
+    var ymin=1e9,ymax=-1e9,l,y; for(l=L0;l<=L1;l+=0.1){ y=fn(l); if(y<ymin)ymin=y; if(y>ymax)ymax=y; } ymin=Math.min(ymin,-0.8); ymax=Math.max(ymax,0.8); var yr=(ymax-ymin)||1;
+    function Y(y){ return H-pad-(y-ymin)/yr*(H-2*pad); }
+    c.clearRect(0,0,W,H);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.3; c.beginPath(); c.moveTo(pad,Y(0)); c.lineTo(W-pad,Y(0)); c.stroke();
+    c.fillStyle='#74726b'; c.font='700 11px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    for(l=0;l<=6;l++){ c.fillText(''+l, X(l), Y(0)+13); }
+    c.strokeStyle='#143150'; c.lineWidth=2.6; c.beginPath(); var f=true; for(l=L0;l<=L1+1e-9;l+=0.08){ y=fn(l); if(f){ c.moveTo(X(l),Y(y)); f=false; } else c.lineTo(X(l),Y(y)); } c.stroke();
+    (roots||[]).forEach(function(r){ c.fillStyle='#143150'; c.beginPath(); c.arc(X(r),Y(0),5,0,7); c.fill(); plate(c,'λ='+r,X(r),Y(0)+16,'#143150',11); });
+    if(curX!=null){ c.strokeStyle='#9a8f7e'; c.lineWidth=2; c.setLineDash([5,4]); c.beginPath(); c.moveTo(X(curX),pad-4); c.lineTo(X(curX),H-pad+4); c.stroke(); c.setLineDash([]); }
+    return {X:X,Y:Y}; }
+  var ov=document.getElementById('hk-ov'); if(!ov) return;
+  var elK=ov.querySelector('.hk-k'), elT=ov.querySelector('h4'), elBody=ov.querySelector('.hk-body'), running=false;
+  var A={ plate:plate, arrow:arrow, fit:fit, DEG:DEG, R2:R2, NAVY:NAVY, BLUE:BLUE, TAN:TAN, GRAY:GRAY, GREEN:GREEN, SLATE:SLATE,
+    raf:function(fn){ running=true; (function loop(){ if(!running) return; fn(); requestAnimationFrame(loop); })(); }, para:para };
+  var BULB='<span class="hk-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span>';
+  function FW(label){ return '<div class="hk-figwrap"><canvas class="hk-fig" role="img" aria-label="'+label+'">補足の図</canvas></div>'; }
+
+  function sig(z){ z=Math.min(Math.max(z,-40),40); return 1/(1+Math.exp(-z)); }
+  var X0C=6, BHAT=1.084;
+  var CDATA=(function(){ var s=(20260723)>>>0; function g(){ s=(Math.imul(s,1103515245)+12345)>>>0; return ((s>>>8)&0xffff)/0x10000; } var a=[]; for(var i=0;i<46;i++){ var x=0.5+g()*11.0; var p=sig(1.15*(x-6.0)); a.push({x:x,y:(g()<p)?1:0}); } return a; })();
+  function pc(x){ return sig(BHAT*(x-X0C)); }
+  function conf(tau){ var TP=0,TN=0,FP=0,FN=0; for(var i=0;i<CDATA.length;i++){ var yh=(pc(CDATA[i].x)>=tau)?1:0, y=CDATA[i].y; if(y&&yh)TP++; else if(!y&&!yh)TN++; else if(!y&&yh)FP++; else FN++; } return {TP:TP,TN:TN,FP:FP,FN:FN,n:CDATA.length,acc:(TP+TN)/CDATA.length}; }
+  var CELLS=[{k:'TP',lab:'正しく検出',desc:'実際も予測も陽性'},{k:'FN',lab:'見逃し',desc:'実際は陽性なのに陰性と予測'},{k:'FP',lab:'過剰警告',desc:'実際は陰性なのに陽性と予測'},{k:'TN',lab:'正しく除外',desc:'実際も予測も陰性'}];
+  var HK={
+    four_cells:{ k:'補足 ・ 4セル', title:'混同行列の 4 セル',
+      html:'<p>予測と実際を組み合わせると 4 通り。<b>TP（正しく検出）</b>＝合格を合格と当てた。<b>TN（正しく除外）</b>＝不合格を不合格と当てた。<b>FN（見逃し）</b>＝実際は合格なのに不合格と予測（取りこぼし）。<b>FP（過剰警告）</b>＝実際は不合格なのに合格と予測（空振り）。TP と TN が正解、FN と FP が誤り。スライダで 1 種類を選ぶと、その点が図で強調され、どこにいるか分かる（τ=0.5）。</p>'
+        +'<div class="hk-ctl"><label>強調するセル</label><input class="hk-st" type="range" min="0" max="3" step="1" value="0" aria-label="セル選択"><span class="hk-out">TP</span></div>'
+        +FW('しきい値0.5のS字上の点のうち、選んだセル（TP/FN/FP/TN）に当たる点だけを強調する図')
+        +'<div class="hk-num" id="fc-num">τ=0.5：TP=26、TN=16、FN=2、FP=2。合計 46。正解 42／誤り 4。</div>'
+        +'<div class="hk-key">'+BULB+'<div>対角（TP・TN）が正解、非対角（FN・FP）が誤り。<b>FN は取りこぼし、FP は空振り</b>で意味が違う。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function draw(){ var sel=parseInt(sl.value,10); var tau=0.5; out.textContent=CELLS[sel].k; c.clearRect(0,0,W,H);
+          var pad=26, x0=pad+8, x1=W-pad, y0=H-pad-8, y1=pad; function X(x){return x0+(x-0.5)/11*(x1-x0);} function Y(p){return y0-p*(y0-y1);}
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+          c.strokeStyle=A.NAVY; c.lineWidth=2.0; c.beginPath(); var f=true; for(var x=0.5;x<=11.5+1e-9;x+=0.05){ if(f){c.moveTo(X(x),Y(pc(x)));f=false;} else c.lineTo(X(x),Y(pc(x))); } c.stroke();
+          c.strokeStyle='#2f5d8e'; c.lineWidth=1.8; c.setLineDash([5,3]); c.beginPath(); c.moveTo(x0,Y(tau)); c.lineTo(x1,Y(tau)); c.stroke(); c.setLineDash([]);
+          var key=CELLS[sel].k;
+          for(var i=0;i<CDATA.length;i++){ var y=CDATA[i].y, yh=(pc(CDATA[i].x)>=tau)?1:0; var cellk=(y&&yh)?'TP':(!y&&!yh)?'TN':(!y&&yh)?'FP':'FN'; var on=(cellk===key);
+            var px=X(CDATA[i].x), py=Y(pc(CDATA[i].x));
+            if(on){ c.strokeStyle='#c2641f'; c.lineWidth=2.6; c.beginPath(); c.arc(px,py,7.4,0,7); c.stroke(); }
+            c.globalAlpha=on?1:0.28; c.fillStyle=(y===1)?A.NAVY:'#9a8f7e'; c.strokeStyle='#fff'; c.lineWidth=1.2; c.beginPath(); c.arc(px,py,4.6,0,7); c.fill(); c.stroke(); c.globalAlpha=1; }
+          A.plate(c,CELLS[sel].k+'：'+CELLS[sel].lab,W/2,y1+2,sel===0||sel===3?'#2f5d8e':'#c2641f',11);
+          c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText(CELLS[sel].desc,W/2,H-13); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    threshold_move:{ k:'補足 ・ 綱引き', title:'しきい値を動かす',
+      html:'<p>しきい値 τ を下げると、陽性と判定しやすくなる。合格を取りこぼす<b>見逃し（FN）は減る</b>が、不合格を合格と誤る<b>過剰警告（FP）は増える</b>。上げると逆で、慎重になり過剰警告は減るが見逃しが増える。<b>両方を同時にゼロにはできない</b>。スライダで τ を動かし、4 セルの数がどう入れ替わるか、正解率がどこで最大になるか見てみる。</p>'
+        +'<div class="hk-ctl"><label>しきい値 τ</label><input class="hk-st" type="range" min="0.1" max="0.9" step="0.05" value="0.5" aria-label="しきい値"><span class="hk-out">0.50</span></div>'
+        +FW('しきい値を動かすと、見逃し・過剰警告・正解率を表す棒が伸び縮みする図')
+        +'<div class="hk-num" id="tm-num">τ=0.5：FN=2、FP=2、正解率0.913。τ=0.3で正解率0.957（見逃し0）。τ=0.9で見逃し8。</div>'
+        +'<div class="hk-key">'+BULB+'<div>τ↓で FN↓・FP↑、τ↑でその逆。<b>綱引き</b>で、どちらの誤りを避けたいかで τ を決める。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function draw(){ var tau=parseFloat(sl.value); out.textContent=tau.toFixed(2); var cf=conf(tau); c.clearRect(0,0,W,H);
+          var pad=30, x0=pad+18, y0=H-pad-6, y1=pad+6, maxv=10; var bw=(W-x0-pad)/3-16;
+          var bars=[['見逃し FN',cf.FN,'#c2641f'],['過剰警告 FP',cf.FP,'#d98a4a'],['正解率×10',cf.acc*10,'#2f5d8e']];
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0-8,y0); c.lineTo(W-pad,y0); c.stroke();
+          bars.forEach(function(bp,i){ var bx=x0+i*((W-x0-pad)/3); var h=(bp[1]/maxv)*(y0-y1); c.fillStyle=bp[2]; c.beginPath(); c.rect(bx,y0-h,bw,h); c.fill();
+            c.fillStyle='#2b2a28'; c.font='800 13px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='bottom'; c.fillText(i===2?cf.acc.toFixed(3):bp[1],bx+bw/2,y0-h-3);
+            c.fillStyle='#6f6e69'; c.font='700 10.5px "Zen Kaku Gothic New",sans-serif'; c.textBaseline='top'; c.fillText(bp[0],bx+bw/2,y0+5); });
+          A.plate(c,'τ='+tau.toFixed(2),W/2,y1-2,'#2f5d8e',11); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    cost_asymmetry:{ k:'補足 ・ コスト', title:'見逃しと過剰警告の非対称',
+      html:'<p>二つの誤りのコストは、たいてい非対称。陰性と陽性のスコア分布は重なっており、しきい値 τ がその重なりの中で<b>見逃し（FN＝陽性の左側）と過剰警告（FP＝陰性の右側）を配分</b>する。見逃しが重い（病気の検診など）なら τ を下げて陽性を拾いにいく。過剰警告が重い（大事なメールを弾くなど）なら τ を上げる。スライダで「見逃しの重さ」を変えると、総コストを最小にする最適な τ が動く。</p>'
+        +'<div class="hk-ctl"><label>見逃しの重さ（対 過剰警告）</label><input class="hk-st" type="range" min="0.3" max="4" step="0.1" value="1" aria-label="コスト比"><span class="hk-out">1.0×</span></div>'
+        +FW('重なる二つのスコア分布に、総コストを最小にする最適なしきい値の線が引かれ、見逃しの重さを上げると線が左へ動く図')
+        +'<div class="hk-num">見逃しが重いほど最適 τ は左（低い側）へ動き、陽性を拾いにいく。過剰警告が重いほど右（高い側）へ動く。</div>'
+        +'<div class="hk-key">'+BULB+'<div>最適な τ は、二つの誤りのコスト比で決まる。<b>痛い誤りの側に τ を寄せる</b>。正解率だけでは決められない。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        var mNeg=0.36,mPos=0.66,sd=0.13, piN=0.5,piP=0.5;
+        function gauss(s,m){ return Math.exp(-0.5*((s-m)/sd)*((s-m)/sd)); }
+        function optTau(r){ // cFN=r, cFP=1 ; balance r*piP*fPos = piN*fNeg
+          var best=1e9,bt=0.5; for(var s=0.05;s<=0.95;s+=0.005){ var diff=Math.abs(r*piP*gauss(s,mPos)-piN*gauss(s,mNeg)); if(diff<best){best=diff;bt=s;} } return bt; }
+        function draw(){ var r=parseFloat(sl.value); out.textContent=r.toFixed(1)+'×'; var tau=optTau(r); c.clearRect(0,0,W,H);
+          var pad=24, x0=pad+4, x1=W-pad, y0=H-pad-14, y1=pad+8; function X(s){return x0+s*(x1-x0);} function Y(v){return y0-v*(y0-y1);}
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.stroke();
+          c.fillStyle='rgba(194,100,31,0.16)'; c.beginPath(); c.moveTo(X(tau),y0); for(var s=tau;s<=1.001;s+=0.01){ c.lineTo(X(s),Y(gauss(s,mNeg))); } c.lineTo(x1,y0); c.closePath(); c.fill();
+          c.fillStyle='rgba(154,143,126,0.22)'; c.beginPath(); c.moveTo(X(0),y0); for(s=0;s<=tau+1e-9;s+=0.01){ c.lineTo(X(s),Y(gauss(s,mPos))); } c.lineTo(X(tau),y0); c.closePath(); c.fill();
+          c.strokeStyle='#9a8f7e'; c.lineWidth=2.2; c.beginPath(); var f=true; for(s=0;s<=1.001;s+=0.01){ if(f){c.moveTo(X(s),Y(gauss(s,mNeg)));f=false;} else c.lineTo(X(s),Y(gauss(s,mNeg))); } c.stroke();
+          c.strokeStyle=A.NAVY; c.lineWidth=2.4; c.beginPath(); f=true; for(s=0;s<=1.001;s+=0.01){ if(f){c.moveTo(X(s),Y(gauss(s,mPos)));f=false;} else c.lineTo(X(s),Y(gauss(s,mPos))); } c.stroke();
+          c.strokeStyle='#2f5d8e'; c.lineWidth=2.2; c.setLineDash([5,3]); c.beginPath(); c.moveTo(X(tau),y0); c.lineTo(X(tau),y1); c.stroke(); c.setLineDash([]);
+          A.plate(c,'最適 τ='+tau.toFixed(2),X(tau),y1,'#2f5d8e',10.5);
+          A.plate(c,'陰性',X(mNeg),Y(1)-6,'#8a8072',9.5); A.plate(c,'陽性',X(mPos),Y(1)-6,A.NAVY,9.5);
+          c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('見逃しが重いほど τ は左へ',W/2,H-13); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    accuracy_trap:{ k:'補足 ・ 罠', title:'正解率だけを見る危うさ',
+      html:'<p>陽性がまれなデータでは、正解率はあてにならない。たとえば 100 人中 陽性が数人しかいないとき、「全員を陰性」と答えるだけで正解率は高く出る（陰性を全部当てるから）。だが肝心の陽性を<b>一つも拾えていない</b>。正解率が高くても中身は空。スライダで陽性の割合を下げると、「全部陰性」の正解率がどんどん上がるのに、陽性の取りこぼしは 100% のままなのが見える。だから次ページの<b>適合率・再現率</b>が要る。</p>'
+        +'<div class="hk-ctl"><label>陽性の割合</label><input class="hk-st" type="range" min="2" max="50" step="1" value="10" aria-label="陽性の割合(%)"><span class="hk-out">10%</span></div>'
+        +FW('陽性の割合を下げると、「全部陰性」と答えるだけの正解率の棒が伸びるのに、拾えた陽性は0のままである図')
+        +'<div class="hk-num" id="at-num">陽性 10%：全部陰性で正解率0.90。陽性 5%：正解率0.95。だが拾えた陽性はどちらも0（再現率0）。</div>'
+        +'<div class="hk-key">'+BULB+'<div>不均衡データでは<b>「全部陰性」でも高い正解率</b>が出る。正解率だけでは陽性の取りこぼしが隠れる。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function draw(){ var pct=parseInt(sl.value,10); out.textContent=pct+'%'; var acc=(100-pct)/100; c.clearRect(0,0,W,H);
+          var pad=30, x0=pad+20, y0=H-pad-8, y1=pad+10; var bw=Math.min((W-x0-pad)/2-24,90);
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0-8,y0); c.lineTo(W-pad,y0); c.stroke();
+          // gridline at 1.0
+          c.strokeStyle='#e8e7e3'; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x0-8,y1); c.lineTo(W-pad,y1); c.stroke(); c.setLineDash([]);
+          c.fillStyle='#9a988f'; c.font='700 9.5px "Zen Kaku Gothic New",sans-serif'; c.textAlign='right'; c.textBaseline='middle'; c.fillText('1.0',x0-10,y1);
+          var bars=[['「全部陰性」の正解率',acc,'#2f5d8e'],['拾えた陽性（再現率）',0,'#c2641f']];
+          bars.forEach(function(bp,i){ var bx=x0+i*((W-x0-pad)/2)+10; var h=bp[1]*(y0-y1); c.fillStyle=bp[2]; c.beginPath(); c.rect(bx,y0-h,bw,Math.max(h,1)); c.fill();
+            if(i===1){ c.strokeStyle='#c2641f'; c.lineWidth=1.4; c.strokeRect(bx,y1,bw,y0-y1); }
+            c.fillStyle=i===0?'#2b2a28':'#c2641f'; c.font='800 14px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='bottom'; c.fillText(bp[1].toFixed(2),bx+bw/2, i===0?(y0-h-3):(y0-6));
+            c.fillStyle='#6f6e69'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textBaseline='top'; c.fillText(bp[0],bx+bw/2,y0+5); });
+          A.plate(c,'陽性 '+pct+'% ── 正解率は高いが中身は空',W/2,y1-2,'#a15a1e',10.5); }
+        sl.addEventListener('input',draw); draw(); } }
+  };
+
+  function open(key){ var e=HK[key]; if(!e) return; running=false;
+    elK.textContent=e.k||'補足'; elT.textContent=e.title; elBody.innerHTML=e.html; Edu.renderAllMath(elBody);
+    var cv=elBody.querySelector('canvas.hk-fig'); if(cv&&e.fig){ setTimeout(function(){ e.fig(cv,A); },20); }
+    ov.classList.add('open'); document.body.style.overflow='hidden'; }
+  function close(){ running=false; ov.classList.remove('open'); document.body.style.overflow=''; }
+  // P-scan: 本文 prose の <b>/<strong> の紺マーカーを左→右へ再走査する
+  function sweep(){ var bs=elBody.querySelectorAll('p b, p strong');
+    bs.forEach(function(b){ b.classList.remove('hk-pop'); b.style.removeProperty('--d'); });
+    void elBody.offsetWidth;
+    bs.forEach(function(b,k){ b.style.setProperty('--d',(k*0.08)+'s'); b.classList.add('hk-pop'); }); }
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  ov.querySelector('.hk-close').addEventListener('click', close);
+  document.addEventListener('keydown',function(e){ if(!ov.classList.contains('open')) return;
+    if(e.key==='Escape'){ close(); return; }
+    if(e.key==='p'||e.key==='P'){ e.preventDefault(); sweep(); } });
+  document.querySelectorAll('.hk-chip').forEach(function(c){ c.addEventListener('click',function(){ open(c.getAttribute('data-hk')); }); });
+})();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交差エントロピー損失 ― なぜ二乗誤差でないか</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+  :root{
+    --paper:#ffffff; --page-bg:#f5f4f1; --subtle:#f7f6f3;
+    --ink:#2b2a28; --ink-soft:#494843; --ink-faint:#74736e;
+    --line:#e8e7e3; --line-2:#dedcd6;
+    --navy:#1f3f63; --navy-deep:#143150; --navy-mid:#2f5d8e;
+    --navy-tint:#eef2f8; --navy-tint-bd:#d4dfee;
+    --warm:#b45309; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--page-bg); font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif; color:var(--ink); font-weight:500; line-height:1.75; font-feature-settings:"palt" 1;}
+  .page{max-width:780px; margin:28px auto; background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 3px rgba(20,30,45,.05), 0 8px 28px rgba(20,30,45,.05); padding:48px 56px 44px;}
+  .kicker{font-size:13px; color:var(--ink-soft); margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{display:inline-block; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy); font-size:12px; font-weight:500; padding:3px 11px; border-radius:6px; letter-spacing:.02em}
+  h1{font-size:30px; font-weight:700; color:var(--navy-deep); line-height:1.32; letter-spacing:-.01em; margin:0 0 12px}
+  .lead{font-size:16px; color:var(--ink-soft); margin:0 0 18px}
+  h2{font-size:19px; font-weight:700; color:var(--navy-deep); margin:34px 0 14px; display:flex; align-items:center; gap:10px}
+  h2 .bar{width:4px; height:18px; border-radius:2px; background:var(--navy); flex:none}
+  p{margin:10px 0}
+  details{border:1px solid var(--line-2); border-radius:var(--radius); background:#fff; margin:16px 0}
+  summary{list-style:none; cursor:pointer; padding:12px 16px; font-weight:500; color:var(--navy-deep); display:flex; align-items:center; gap:10px; user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:""; width:0; height:0; border-left:6px solid var(--ink-faint); border-top:5px solid transparent; border-bottom:5px solid transparent; transition:transform .15s; flex:none}
+  details[open] summary::before{transform:rotate(90deg)}
+  summary:hover{background:var(--subtle); border-radius:var(--radius)}
+  .d-body{padding:4px 18px 16px 32px; border-top:1px solid var(--line); color:var(--ink)}
+  .callout{display:flex; gap:13px; background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px}
+  .callout.navy{background:var(--navy-tint); border-color:var(--navy-tint-bd)}
+  .callout .ico{flex:none; color:var(--navy); margin-top:2px; display:flex}
+  .callout .ttl{font-weight:700; color:var(--navy-deep); margin:0 0 3px; font-size:15px}
+  .callout p{margin:0}
+  .intro{align-items:center; flex-wrap:wrap}
+  .btn-primary{background:var(--navy); color:#fff; border:none; border-radius:8px; padding:9px 17px; font-family:inherit; font-size:14px; font-weight:500; cursor:pointer; white-space:nowrap; transition:.13s; display:inline-flex; align-items:center; gap:7px}
+  .btn-primary:hover{background:var(--navy-deep)}
+  .btn-primary svg{width:16px; height:16px}
+  .fbox{background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:8px 18px}
+  .frow{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:11px 0}
+  .frow + .frow{border-top:1px dashed var(--line-2)}
+  .flab{font-size:13px; color:var(--ink-soft); min-width:104px; font-weight:500}
+  .fmath{font-size:17px; color:var(--ink)}
+  .cpy{margin-left:auto; display:inline-flex; align-items:center; gap:5px; border:1px solid var(--line-2); background:#fff; color:var(--ink-soft); border-radius:6px; padding:3px 9px; font-family:inherit; font-size:11.5px; cursor:pointer; transition:.12s; white-space:nowrap}
+  .cpy:hover{background:var(--subtle); border-color:var(--navy-mid); color:var(--navy)}
+  .cpy.done{background:var(--navy-tint); border-color:var(--navy-tint-bd); color:var(--navy)}
+  .cpy svg{width:13px; height:13px}
+  /* admin mode: LaTeX copy buttons are hidden by default (clean for presentation);
+     the top-right toggle reveals them for slide-making. */
+  body:not(.admin) .cpy{display:none !important}
+  .admin-toggle{position:fixed; top:14px; right:16px; z-index:900; display:inline-flex; align-items:center; gap:7px; background:#fff; color:var(--ink-faint); border:1px solid var(--line-2); border-radius:999px; padding:6px 13px 6px 11px; font-family:inherit; font-size:12px; font-weight:700; letter-spacing:.02em; cursor:pointer; box-shadow:0 1px 3px rgba(20,30,45,.07); transition:.14s}
+  .admin-toggle:hover{color:var(--navy); border-color:var(--navy-mid)}
+  .admin-toggle svg{width:14px; height:14px}
+  .admin-toggle .dot{width:7px; height:7px; border-radius:50%; background:#cfcdc7; transition:.14s; flex:none}
+  body.admin .admin-toggle{background:var(--navy); color:#fff; border-color:var(--navy); box-shadow:0 2px 8px rgba(20,30,45,.18)}
+  body.admin .admin-toggle .dot{background:#fff}
+  @media print{ .admin-toggle{display:none} }
+  .panel{border:1px solid var(--line-2); border-radius:10px; padding:18px 20px; background:#fff}
+  .ctl-row{display:flex; align-items:center; gap:14px; margin-bottom:14px}
+  .ctl-row label.sl{font-size:14px; color:var(--ink-soft); white-space:nowrap; font-weight:500}
+  input[type=range]{flex:1; accent-color:var(--navy); height:22px}
+  .sl-out{font-size:16px; font-weight:700; color:var(--navy-deep); min-width:38px; text-align:right; font-feature-settings:"tnum"}
+  .qrow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:6px}
+  .qcap{font-size:12px; color:var(--ink-faint); margin-right:2px}
+  .qbtn{font-size:13.5px; padding:5px 14px; border-radius:7px; border:1px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; transition:.12s}
+  .qbtn:hover{background:var(--subtle); border-color:var(--navy-mid)}
+  .qbtn.active{background:var(--navy); color:#fff; border-color:var(--navy)}
+  .switches{display:flex; flex-wrap:wrap; gap:22px; margin-top:16px; padding-top:15px; border-top:1px solid var(--line)}
+  .sw{position:relative; display:inline-flex; align-items:center; gap:10px; cursor:pointer; font-size:14px; color:var(--ink)}
+  .sw input{position:absolute; opacity:0; width:0; height:0}
+  .sw .track{width:38px; height:22px; border-radius:999px; background:#d6d5cf; transition:.18s; position:relative; flex:none}
+  .sw .track::after{content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; transition:.18s; box-shadow:0 1px 2px rgba(0,0,0,.22)}
+  .sw input:checked + .track{background:var(--navy)}
+  .sw input:checked + .track::after{transform:translateX(16px)}
+  .sw input:focus-visible + .track{box-shadow:0 0 0 3px var(--navy-tint)}
+  .metrics{display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:12px; margin:18px 0}
+  .mcard{background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px}
+  .mcard.hl{background:var(--navy-tint); border-color:var(--navy-tint-bd)}
+  .mlab{font-size:12px; color:var(--ink-soft); margin:0 0 5px}
+  .mval{font-size:23px; font-weight:700; color:var(--navy-deep); margin:0; font-feature-settings:"tnum"}
+  .mcard.hl .mval{color:var(--navy)}
+  .legend{display:flex; flex-wrap:wrap; gap:18px; margin:6px 0 8px; font-size:12.5px; color:var(--ink-soft)}
+  .legend span{display:flex; align-items:center; gap:6px}
+  .sw-key{width:11px; height:11px; border-radius:3px; flex:none}
+  .chart-wrap{position:relative; width:100%; height:330px}
+  .cap{font-size:12.5px; color:var(--ink-soft); margin:10px 0 0; line-height:1.6}
+  code{background:var(--subtle); border:1px solid var(--line); border-radius:4px; padding:1px 6px; font-size:.9em; font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  hr.div{border:none; border-top:1px solid var(--line); margin:30px 0}
+  .foot{font-size:12px; color:var(--ink-faint); text-align:center; margin-top:6px}
+  .overlay{position:fixed; inset:0; background:rgba(20,30,45,.5); display:flex; align-items:flex-start; justify-content:center; padding:32px 16px; z-index:1000; opacity:0; visibility:hidden; transition:opacity .18s}
+  .overlay.open{opacity:1; visibility:visible}
+  .modal{background:var(--paper); border-radius:14px; max-width:720px; width:100%; max-height:calc(100vh - 64px); overflow-y:auto; box-shadow:0 16px 56px rgba(0,0,0,.28); transform:translateY(10px); transition:transform .18s}
+  .overlay.open .modal{transform:translateY(0)}
+  .modal-head{position:sticky; top:0; background:var(--paper); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:20px 28px 14px; border-bottom:1px solid var(--line); z-index:2}
+  .modal-head .mh-k{font-size:12px; color:var(--navy); font-weight:500; letter-spacing:.04em; margin:0 0 2px}
+  .modal-head h2{margin:0; font-size:21px; display:block}
+  .modal-close{flex:none; border:1px solid var(--line-2); background:#fff; border-radius:8px; width:34px; height:34px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-soft)}
+  .modal-close:hover{background:var(--subtle); color:var(--navy)}
+  .modal-close svg{width:18px; height:18px}
+  .modal-body{padding:18px 28px 30px}
+  .modal-body h3{font-size:16px; font-weight:700; color:var(--navy-deep); margin:26px 0 8px}
+  .modal-body h3:first-child{margin-top:6px}
+  .modal-body p{margin:8px 0; font-size:15px}
+  .mf{display:flex; align-items:center; gap:12px; background:var(--subtle); border:1px solid var(--line); border-radius:var(--radius); padding:11px 14px; margin:12px 0}
+  .mf-math{font-size:16px; flex:1; color:var(--ink)}
+  .mnote{font-size:13px; color:var(--ink-soft); background:var(--navy-tint); border-left:3px solid var(--navy-mid); border-radius:0 6px 6px 0; padding:8px 12px; margin:10px 0}
+  @media (max-width:600px){
+    .page{padding:30px 20px 28px; margin:14px; border-radius:12px}
+    h1{font-size:25px}
+    .fmath,.mf-math{font-size:16px}
+    .modal-body,.modal-head{padding-left:18px; padding-right:18px}
+  }
+  /* --- figure expand (zoom) mode --- */
+  .figbox{position:relative}
+  .zoomrow{display:flex; justify-content:flex-end; margin-bottom:6px}
+  .fig-zoom{display:inline-flex; align-items:center; gap:6px; background:#fff; border:1px solid var(--line-2); color:var(--ink-soft); border-radius:8px; padding:5px 11px; font-family:inherit; font-size:12.5px; font-weight:700; cursor:pointer; box-shadow:0 1px 3px rgba(20,30,45,.06); transition:.13s}
+  .fig-zoom:hover{color:var(--navy); border-color:var(--navy-mid)}
+  .fig-zoom svg{width:14px; height:14px}
+  .zoom-ov{position:fixed; inset:0; background:rgba(20,30,45,.62); display:none; align-items:center; justify-content:center; z-index:1200; padding:16px}
+  .zoom-ov.open{display:flex}
+  .zoom-stage{background:var(--paper); border-radius:14px; box-shadow:0 18px 60px rgba(0,0,0,.34); max-width:97vw; max-height:96vh; overflow:auto; padding:18px 22px 22px; position:relative}
+  .zoom-close{position:absolute; top:12px; right:14px; z-index:3; display:inline-flex; align-items:center; gap:6px; background:var(--navy); color:#fff; border:none; border-radius:8px; padding:7px 13px; font-family:inherit; font-size:13px; font-weight:700; cursor:pointer}
+  .zoom-close:hover{background:var(--navy-deep)}
+  #zoom-host{margin-top:4px; width:100%}
+  .figbox.zoomed .zoomrow{display:none}
+  /* 拡大の既定(狭幅/縦積みフォールバック) */
+  .figbox.zoomed .chart-wrap{max-width:min(92vw,72vh) !important; margin:0 auto}
+  .figbox.zoomed .panel, .figbox.zoomed .metrics, .figbox.zoomed .legend{max-width:min(92vw,72vh); margin-left:auto; margin-right:auto}
+  /* 通常表示: 操作パネル(左)＋動的グラフ(右)を横並びで一画面に */
+  .split2d{display:block}
+  @media(min-width:760px){
+    .split2d{display:grid; grid-template-columns:1fr 360px; gap:22px; align-items:center}
+    .split2d .metrics{grid-template-columns:1fr 1fr; margin:16px 0 0}
+    .split2d .legend{margin:0 0 8px}
+    .split2d .zfig{max-width:360px; margin:0}
+    .split2d .panel{padding:14px 16px}
+  }
+  /* 拡大表示(収録用): 図(大・左) ＋ 操作/指標(右) を横に並べ、凡例とキャプションは全幅で図の下に置く。
+     行1はサイド列の空き行で、右上の「閉じる」ボタンとの重なりを避けるためのもの。 */
+  @media(min-width:840px){
+    .figbox.zoomed:not(:has(.split2d)){
+      display:grid; grid-template-columns:minmax(0,1fr) clamp(268px,24vw,340px);
+      grid-template-rows:26px min-content min-content min-content min-content;
+      column-gap:26px; row-gap:10px;
+    }
+    .figbox.zoomed:not(:has(.split2d))::before{content:""; grid-column:2 / -1; grid-row:1}
+    .figbox.zoomed:not(:has(.split2d)) .chart-wrap{
+      grid-column:1; grid-row:1 / -3; align-self:center;
+      max-width:none !important; width:100%; height:min(70vh,50vw) !important; margin:0;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .panel,
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{
+      grid-column:2; max-width:none; margin:0; align-self:start;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{grid-template-columns:1fr 1fr; gap:9px}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics .mcard{padding:9px 11px}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics .mval{font-size:22px}
+    .figbox.zoomed:not(:has(.split2d)) > .legend{
+      grid-column:1 / -1; grid-row:-3 / -2; justify-content:flex-start; flex-wrap:wrap;
+      max-width:none; margin:0; align-self:start;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .cap{
+      grid-column:1 / -1; grid-row:-2 / -1; max-width:none; margin:0; align-self:start;
+    }
+  }
+  /* 背の低い横長画面(ノートPC 1366x768 など): 操作と指標を横に並べ、縦の積み上がりを断つ */
+  @media(min-width:940px) and (max-height:860px){
+    .figbox.zoomed:not(:has(.split2d)){
+      grid-template-columns:minmax(0,1fr) clamp(206px,17vw,300px) clamp(192px,15vw,272px);
+      grid-template-rows:26px min-content min-content min-content;
+    }
+    .figbox.zoomed:not(:has(.split2d)) > .panel{grid-column:2; grid-row:2}
+    .figbox.zoomed:not(:has(.split2d)) > .metrics{grid-column:3; grid-row:2; grid-template-columns:1fr}
+  }
+  /* split2d 拡大(2D ドラッグ図) */
+  .figbox.zoomed .split2d{ display:grid; grid-template-columns:330px 1fr; gap:26px; align-items:center; }
+  .figbox.zoomed .split2d .panel, .figbox.zoomed .split2d .metrics, .figbox.zoomed .split2d .legend{ max-width:none; margin-left:0; margin-right:0; }
+  .figbox.zoomed .split2d .metrics{ grid-template-columns:1fr 1fr; margin:14px 0 0; }
+  .figbox.zoomed .split2d .zfig{ max-width:min(84vh,56vw) !important; margin:0 auto; }
+  /* 拡大時のフォント(canvas 軸は MATERIAL CODE の ZOOM 係数で別途拡大) */
+  .figbox.zoomed .mval{font-size:27px}
+  .figbox.zoomed .mlab{font-size:13px}
+  .figbox.zoomed .legend{font-size:14px}
+  .figbox.zoomed .cap{font-size:13.5px; line-height:1.6}
+  .figbox.zoomed .ctl-row label.sl, .figbox.zoomed .sl-out{font-size:15.5px}
+  .figbox.zoomed .qbtn{font-size:14px} .figbox.zoomed .qcap{font-size:12.5px} .figbox.zoomed .sw{font-size:14px}
+  /* --- hosoku (補足) chip + focused pop-out, kit-native navy --- */
+  .hk-chip{display:inline-flex; align-items:center; gap:5px; vertical-align:baseline; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy); border-radius:6px; padding:1px 9px 2px; font-family:inherit; font-size:.9em; font-weight:500; cursor:pointer; transition:.12s; line-height:1.55}
+  .hk-chip:hover{background:#e3ecf8; border-color:var(--navy-mid); color:var(--navy-deep)}
+  .hk-chip svg{width:12px; height:12px; flex:none}
+  .hk-ov{position:fixed; inset:0; background:rgba(20,30,45,.5); display:none; align-items:flex-start; justify-content:center; padding:30px 16px; z-index:1100; opacity:0; transition:opacity .16s}
+  .hk-ov.open{display:flex; opacity:1}
+  .hk-card{background:var(--paper); border-radius:14px; max-width:540px; width:100%; max-height:calc(100vh - 60px); overflow-y:auto; box-shadow:0 16px 56px rgba(0,0,0,.30); transform:translateY(8px); transition:transform .16s}
+  .hk-ov.open .hk-card{transform:translateY(0)}
+  .hk-head{position:sticky; top:0; background:var(--paper); display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:16px 22px 12px; border-bottom:1px solid var(--line); z-index:2}
+  .hk-head .hk-k{font-size:11.5px; color:var(--navy); font-weight:500; letter-spacing:.04em; margin:0 0 2px}
+  .hk-head h4{margin:0; font-size:18px; font-weight:700; color:var(--navy-deep); line-height:1.34}
+  .hk-close{flex:none; border:1px solid var(--line-2); background:#fff; border-radius:8px; width:32px; height:32px; cursor:pointer; display:flex; align-items:center; justify-content:center; color:var(--ink-soft)}
+  .hk-close:hover{background:var(--subtle); color:var(--navy)}
+  .hk-close svg{width:17px; height:17px}
+  .hk-body{padding:15px 22px 22px}
+  .hk-body p{margin:8px 0; font-size:14.5px; line-height:1.7}
+  .hk-figwrap{margin:13px auto 4px; max-width:380px}
+  .hk-figwrap canvas{display:block; width:100%}
+  .hk-ctl{display:flex; align-items:center; gap:12px; margin:8px 0 2px}
+  .hk-ctl label{font-size:13px; color:var(--ink-soft); white-space:nowrap; font-weight:500}
+  .hk-ctl input[type=range]{flex:1; accent-color:var(--navy); height:22px}
+  .hk-ctl .hk-out{font-size:15px; font-weight:700; color:var(--navy-deep); min-width:46px; text-align:right; font-feature-settings:"tnum"}
+  .hk-qrow{display:flex; flex-wrap:wrap; gap:7px; margin:6px 0 2px}
+  .hk-qbtn{font-size:13px; padding:4px 12px; border-radius:7px; border:1px solid var(--line-2); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; transition:.12s}
+  .hk-qbtn:hover{background:var(--subtle); border-color:var(--navy-mid)}
+  .hk-qbtn.active{background:var(--navy); color:#fff; border-color:var(--navy)}
+  .hk-num{background:var(--subtle); border:1px solid var(--line); border-radius:8px; padding:10px 14px; margin:11px 0; font-size:14px; color:var(--ink); line-height:1.65; font-feature-settings:"tnum"}
+  .hk-key{display:flex; gap:9px; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); border-radius:8px; padding:10px 13px; margin:11px 0; font-size:14px; color:var(--navy-deep); line-height:1.6}
+  .hk-key .hk-ico{flex:none; color:var(--navy); margin-top:1px}
+  .hk-key b{color:var(--navy-deep)}
+  /* --- hosoku P-scan: prose の <b>/<strong> に紺の下マーカー。開いている間に P で左→右へ再走査 --- */
+  .hk-body p b, .hk-body p strong{position:relative; z-index:0; font-weight:700; color:var(--navy-deep)}
+  .hk-body p b::after, .hk-body p strong::after{content:""; position:absolute; left:-.04em; right:-.04em; bottom:.04em; height:.34em; z-index:-1; background:var(--navy-tint); transform:scaleX(1); transform-origin:left center}
+  .hk-body p b.hk-pop::after, .hk-body p strong.hk-pop::after{animation:hk-sweep .5s cubic-bezier(.22,1,.36,1) both; animation-delay:var(--d,0s)}
+  @keyframes hk-sweep{from{transform:scaleX(0)} to{transform:scaleX(1)}}
+  @media (prefers-reduced-motion:reduce){ .hk-body p b.hk-pop::after, .hk-body p strong.hk-pop::after{animation:none} }
+  /* --- シリーズのページ送りナビ --- */
+  .sernav{display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; margin:26px 0 2px; padding-top:18px; border-top:1px solid var(--line); font-size:13.5px}
+  .sernav a{display:inline-flex; align-items:center; gap:7px; text-decoration:none; color:var(--ink-soft); border:1px solid var(--line-2); border-radius:8px; padding:8px 13px; background:#fff; transition:.13s; line-height:1.4}
+  .sernav a:hover{color:var(--navy); border-color:var(--navy-mid); background:var(--subtle)}
+  .sernav .sn-prev{justify-self:start} .sernav .sn-up{justify-self:center; font-weight:700} .sernav .sn-next{justify-self:end}
+  .sernav svg{width:15px; height:15px; flex:none}
+  @media(max-width:600px){ .sernav{grid-template-columns:1fr 1fr; gap:8px} .sernav .sn-up{grid-column:1 / -1; order:3} }
+</style>
+
+</head>
+<body>
+<!-- ============================================================================
+  TEMPLATE-SERIES — シリーズ（講義連動）用の教材ページ雛形。これは完全に動く作例
+  （スペクトル定理）で、そのまま scaffold を兼ねる。新規ページの作り方:
+    1) cp template-series.html dist/<シリーズ>/<name>.html
+    2) ページ内容（kicker→foot）・Script 2（MATERIAL CODE）・Script 3 の HK={} を差し替える
+    3) <style>・Script 1（Edu lib）・補足エンジン（helpers/open/close/P-scan/wiring）・
+       modal/zoom/admin の chrome は KEEP VERBATIM。nav の prev/next を直す。
+  数式 span は data-latex（単一 \）。コピーは data-from="<id>"。行列は bmatrix を setMath で充填。
+  単発（非シリーズ・統計など）の教材は template.html を使う。詳細は reference/series-orchestration.md。
+  ============================================================================ -->
+<!-- admin toggle: reveal/hide the LaTeX copy buttons (hidden by default for presentation) -->
+<button id="admin-toggle" class="admin-toggle" aria-pressed="false" title="管理者モード：数式の LaTeX コピーボタンを表示／非表示（スライド作成用）">
+  <span class="dot"></span>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg>
+  <span>LaTeX</span>
+</button>
+<main class="page">
+  <div class="kicker"><span class="badge">ロジスティック回帰 ・ 3-6</span> 0か1かを、確率で予測する</div>
+  <h1>交差エントロピー損失 ― なぜ二乗誤差でないか</h1>
+  <p class="lead">対数尤度を符号反転すると、交差エントロピー損失（log loss）になる。最大化を最小化に読み替えただけで、中身は最尤法と同じ。では、なぜ回帰でおなじみの二乗誤差を使わないのか。理由は二つ。交差エントロピーは<b>凸</b>で大域最適が一つに定まり、確信して外したときも<b>勾配が消えない</b>。二乗誤差はどちらも満たさない。</p>
+
+  <div class="callout navy intro">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg></span>
+    <div style="flex:1; min-width:200px"><p class="ttl">交差エントロピーと二乗誤差</p><p>交差エントロピーがなぜ確信の外れを強く罰するか、なぜ凸になるか、二乗誤差がなぜ非凸で勾配消失を起こすかを、基礎から確かめる。</p></div>
+    <button class="btn-primary" id="open-basics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>基礎解説をひらく</button>
+  </div>
+
+  <details>
+    <summary>問題</summary>
+    <div class="d-body">
+      <p>正解が y=1 の点を、確率 p と予測した。(1) 交差エントロピー損失はいくらか。(2) 二乗誤差はいくらか。(3) 自信満々に外した（p→0）とき、二つの損失はどう振る舞うか。</p>
+      <div class="mf"><span class="mf-math" id="q-x" data-latex=""></span><button class="cpy" data-from="q-x" aria-label="LaTeXをコピー"></button></div>
+      <p style="color:var(--ink-soft)">ヒント：交差エントロピーは −ln p。p→0 で ln p→−∞ なので損失は無限大へ。二乗誤差は (1−p)² で、最大でも 1 で頭打ち。</p>
+    </div>
+  </details>
+
+  <h2><span class="bar"></span>考え方</h2>
+  <div class="fbox">
+    <div class="frow"><span class="flab">交差エントロピー（log loss）</span><span class="fmath" id="f-loss" data-latex=""></span><button class="cpy" data-from="f-loss" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">一点あたり</span><span class="fmath" id="f-cases" data-latex=""></span><button class="cpy" data-from="f-cases" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">凸性</span><span class="fmath" id="f-convex" data-latex=""></span><button class="cpy" data-from="f-convex" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">最尤と同値</span><span class="fmath" id="f-mle" data-latex=""></span><button class="cpy" data-from="f-mle" aria-label="LaTeXをコピー"></button></div>
+    <div class="frow"><span class="flab">いまの損失（実測）</span><span class="fmath" id="f-live" data-latex=""></span><button class="cpy" data-from="f-live" aria-label="LaTeXをコピー"></button></div>
+  </div>
+
+  <div class="callout navy" style="margin-top:16px">
+    <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16M13 5l7 7-7 7"/></svg></span>
+    <div><p class="ttl">直感と数学のつなぎ</p><p>「よく当てたら小さく、外したら大きい」罰を作りたい。二乗誤差は外れの大きさを二乗するが、確率が相手だと外れの上限が 1 で頭打ちになる。交差エントロピーは、<b>自信をもって外すほど無限に大きく罰する</b>ので、確率の予測にちょうど合う。</p></div>
+  </div>
+
+  <h2><span class="bar"></span>インタラクティブ図</h2>
+  <p>正解のときの予測確率 p に対する損失を、交差エントロピー（−ln p）と二乗誤差（(1−p)²）で比べる。p を 0 に近づける（＝自信をもって外す）と、<span class="hl">交差エントロピーは無限大へ</span>伸びるのに、二乗誤差は 1 で頭打ちになる。だから交差エントロピーは「確信の外れ」を厳しく罰する。</p>
+  <div class="figbox" id="fig2d">
+  <div class="zoomrow"><button class="fig-zoom" data-fig="fig2d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>拡大して見る</button></div>
+  <div class="panel">
+    <div class="qrow">
+      <span class="qcap">正解：</span>
+      <button class="qbtn qa active" data-y="1">y=1（合格）</button>
+      <button class="qbtn qa" data-y="0">y=0（不合格）</button>
+    </div>
+    <div class="ctl-row">
+      <label class="sl">予測確率 p</label>
+      <input type="range" id="psl" min="0.02" max="0.98" step="0.02" value="0.5" aria-label="予測確率 p">
+      <span class="sl-out" id="out-p">0.50</span>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="mcard hl"><p class="mlab">交差エントロピー損失</p><p class="mval" id="m-ce">0.69</p></div>
+    <div class="mcard"><p class="mlab">二乗誤差</p><p class="mval" id="m-mse">0.25</p></div>
+    <div class="mcard"><p class="mlab">当たり具合</p><p class="mval" id="m-hit" style="font-size:16px">まあまあ</p></div>
+  </div>
+
+  <div class="legend">
+    <span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 2 Q4 10 21 11" fill="none" stroke="#143150" stroke-width="2.4"/></svg>交差エントロピー −ln p</span>
+    <span><svg width="22" height="12" viewBox="0 0 22 12" aria-hidden="true"><path d="M1 2 Q11 11 21 11" fill="none" stroke="#c2641f" stroke-width="2.4"/></svg>二乗誤差 (1−p)²</span>
+  </div>
+  <div class="chart-wrap" style="height:330px"><canvas id="chart" role="img" aria-label="横軸が予測確率 p、縦軸が損失。正解 y=1 のとき、交差エントロピー −ln p は p→0 で無限大へ立ち上がり、二乗誤差 (1−p)² は最大 1 で頭打ち。可動点が現在の p の損失を示す。">交差エントロピーは確信の外れで発散、二乗誤差は 1 で頭打ち。</canvas></div>
+  <p class="cap" id="cap-t">正解が y=1 なら、p が 1 に近いほど損失は小さく、0 に近いほど大きい。交差エントロピー（紺）は p→0 で無限大まで罰するが、二乗誤差（暖色）は 1 で止まる。確率を相手にする分類では、この「自信の外れを強く罰する」性質が効く。</p>
+  </div>
+
+  <details>
+    <summary>答え・解説</summary>
+    <div class="d-body">
+      <div class="callout navy">
+        <span class="ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <div><p class="ttl">交差エントロピー損失は J=−Σ[y ln p+(1−y)ln(1−p)]。y=1・p=0.01 なら −ln0.01≈4.6、二乗誤差は (0.99)²≈0.98。確信して外すと交差エントロピーは無限大へ、二乗誤差は 1 で頭打ち。凸で勾配も消えないので、確率の学習に向く。</p><p>まず、なぜ確信の外れを強く罰するのがよいかを確かめる。 <button class="hk-chip" data-hk="punish"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>確信の外れを強く罰する ？</button></p></div>
+      </div>
+      <p>一つめの利点は凸性。交差エントロピーは係数について凸なので、谷が一つだけ。どこから下っても同じ最小点にたどり着く。 <button class="hk-chip" data-hk="convex_ce"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>凸で谷が一つ ？</button></p>
+      <p>いっぽう二乗誤差は、シグモイドと組むと非凸になりうる。谷が複数できて、初期値しだいで浅い谷（局所解）に嵌る。 <button class="hk-chip" data-hk="mse_nonconvex"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>二乗誤差は非凸 ？</button></p>
+      <p>二つめの利点は勾配が消えないこと。二乗誤差の勾配には σ′ が掛かり、自信をもって外すと σ′≈0 で学習が止まる。交差エントロピーは σ′ が約分で消え、止まらない。 <button class="hk-chip" data-hk="grad_vanish"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.5a2.4 2.4 0 1 1 3.3 2.2c-.6.3-.9.7-.9 1.3v.5M12 16.5v.01"/></svg>勾配消失を避ける ？</button></p>
+    </div>
+  </details>
+
+  <div class="zoom-ov" id="zoom" role="dialog" aria-modal="true" aria-label="図の拡大表示">
+    <div class="zoom-stage">
+      <button class="zoom-close" id="zoom-close" aria-label="拡大を閉じる"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>閉じる</button>
+      <div id="zoom-host"></div>
+    </div>
+  </div>
+
+  <hr class="div">
+  <p class="foot">交差エントロピーが凸で勾配も消えないと分かった。次は、この損失の勾配 Σ(p−y)x が線形回帰と同じ形になること、そして勾配降下で係数を決めることを見る。</p>
+
+  <nav class="sernav" aria-label="ページ送り">
+    <a class="sn-prev" href="likelihood_mle.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>前：確率モデルと最尤法</a>
+    <a class="sn-up" href="index.html">一覧へ</a>
+    <a class="sn-next" href="gradient_descent.html">次：勾配と学習<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </nav>
+</main>
+
+<!-- pop-out fundamentals. REQUIRED. Each section: prose + formula(s) + copy + (>=1 chart). -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal">
+    <div class="modal-head">
+      <div><p class="mh-k">基礎解説</p><h2 id="modal-title">交差エントロピー損失 ― なぜ二乗誤差でないか</h2></div>
+      <button class="modal-close" id="modal-close" aria-label="閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <h3>1. 損失は「対数尤度の符号反転」</h3>
+      <p>前ページの対数尤度 ℓ を最大にする代わりに、その符号を反転した J＝−ℓ を最小にする、と読み替える。これが交差エントロピー損失（log loss）。中身は最尤法とまったく同じで、山を登るか谷を下るかの違いだけ。一点あたりで見ると、正解 y=1 の損失は −ln p、y=0 の損失は −ln(1−p)。よく当てた（p が正解に近い）ほど損失は 0 に近く、外すほど大きくなる。</p>
+      <div class="mf"><span class="mf-math" id="fm-loss" data-latex=""></span><button class="cpy" data-from="fm-loss" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:360px; margin:6px auto 0"><canvas id="m-chart" role="img" aria-label="正解 y=1 のとき、予測 p に対する損失 −ln p の曲線。p が 1 で 0、p→0 で無限大。">正解 y=1 の損失 −ln p。当てると 0、外すと大。</canvas></div>
+      <div class="mnote">最大化（尤度）を最小化（損失）に読み替えただけ。だから最小点は最尤推定と同じ。</div>
+
+      <h3>2. 交差エントロピー と 二乗誤差</h3>
+      <p>回帰では二乗誤差 (y−p)² を使う。だが確率 p を相手にすると、外れの大きさは最大でも 1 で頭打ち。自信満々に外しても、罰が 1 で止まってしまう。交差エントロピー −ln p は、p→0 で<b>無限大</b>まで罰するので、「確信して外す」を強く戒める。下は両者を重ねた図で、確信の外れ（p→0）での差が大きい。</p>
+      <div class="mf"><span class="mf-math" id="fm-compare" data-latex=""></span><button class="cpy" data-from="fm-compare" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:360px; margin:6px auto 0"><canvas id="m-cmp" role="img" aria-label="正解 y=1 のとき、交差エントロピー −ln p（無限大へ）と二乗誤差 (1−p)²（最大 1）を重ねた図。">交差エントロピーは発散、二乗誤差は頭打ち。</canvas></div>
+      <div class="mnote">確率を相手にする分類では、上限のない交差エントロピーがちょうど合う。二乗誤差は罰が甘い。</div>
+
+      <h3>3. 凸性と勾配消失</h3>
+      <p>交差エントロピー損失は係数について<b>凸</b>（二階微分の行列がつねに 0 以上）。谷が一つだけなので、どこから下っても同じ最小点に着き、局所解に迷わない。いっぽう二乗誤差はシグモイドと組むと<b>非凸</b>になりうる。さらに、二乗誤差の勾配には σ′ が掛かるため、自信をもって外した所（σ′≈0）で<b>勾配が消え</b>、学習が止まる。交差エントロピーでは σ′ が約分で消え、勾配は (p−y) のまま止まらない。</p>
+      <div class="mf"><span class="mf-math" id="fm-convex" data-latex=""></span><button class="cpy" data-from="fm-convex" aria-label="LaTeXをコピー"></button></div>
+      <div class="chart-wrap" style="height:auto; max-width:380px; margin:6px auto 0"><canvas id="m-conv" role="img" aria-label="交差エントロピーの凸な椀（谷が一つ）と、二乗誤差の非凸な曲面（谷が二つ）を対比した概念図。">交差エントロピー＝凸（谷一つ）、二乗誤差＝非凸（谷複数）。</canvas></div>
+      <div class="mnote">凸で勾配も消えない。だから交差エントロピーは、確率の学習を素直に進められる。次は勾配の形を見る。</div>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+
+<script>
+/* ============================ Edu lib — KEEP VERBATIM ============================
+   data-latex rendering + copy buttons, modal, math + chart helpers, theme.
+   Material code (next <script>) uses window.Edu.* and window.setMath().
+   ================================================================================ */
+(function(){
+  var gpid=0;
+  function renderMath(el){ if(!el) return; var s=el.getAttribute('data-latex')||''; if(window.katex){ katex.render(s,el,{throwOnError:false}); } else { el.textContent=s; } }
+  function renderAllMath(root){ (root||document).querySelectorAll('[data-latex]').forEach(renderMath); }
+  function setMath(id,latex){ var el=document.getElementById(id); if(!el) return; el.setAttribute('data-latex',latex); renderMath(el); }
+
+  var ICO_COPY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+  var ICO_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  var DEF=ICO_COPY+'<span>LaTeX</span>', OK=ICO_OK+'<span>コピー</span>';
+  function initCopy(){ document.querySelectorAll('.cpy').forEach(function(b){ b.innerHTML=DEF; }); }
+  function copyText(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){ return navigator.clipboard.writeText(t); }
+    return new Promise(function(res,rej){ var ta=document.createElement('textarea'); ta.value=t; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.focus(); ta.select(); try{ document.execCommand('copy'); res(); }catch(e){ rej(e); } document.body.removeChild(ta); });
+  }
+  function flash(b){ b.classList.add('done'); b.innerHTML=OK; setTimeout(function(){ b.classList.remove('done'); b.innerHTML=DEF; },1200); }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('.cpy'); if(!b) return;
+    var t=b.getAttribute('data-latex');
+    if(!t&&b.getAttribute('data-from')){ var src=document.getElementById(b.getAttribute('data-from')); t=src?src.getAttribute('data-latex'):''; }
+    copyText(t||'').then(function(){ flash(b); }).catch(function(){ flash(b); });
+  });
+
+  function EduModal(overlayId,onFirstOpen){
+    var ov=document.getElementById(overlayId); var opened=false;
+    function open(){ ov.classList.add('open'); document.body.style.overflow='hidden'; if(!opened){ opened=true; if(onFirstOpen) onFirstOpen(); } }
+    function close(){ ov.classList.remove('open'); document.body.style.overflow=''; }
+    ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&ov.classList.contains('open')) close(); });
+    return { open:open, close:close, overlay:ov };
+  }
+
+  function round1(x){ var r=Math.round(x*10)/10; return (r%1===0)?r.toFixed(0):r.toFixed(1); }
+  function poissonPMF(lam,kMax){ var a=new Array(kMax+1); var p=Math.exp(-lam); a[0]=p; for(var k=1;k<=kMax;k++){ p=p*lam/k; a[k]=p; } return a; }
+  function factorial(n){ var f=1; for(var i=2;i<=n;i++) f*=i; return f; }
+  function binomPMF(n,p){ var a=new Array(n+1); var q=Math.pow(1-p,n); a[0]=q; for(var k=1;k<=n;k++){ q=q*((n-k+1)/k)*(p/(1-p)); a[k]=q; } return a; }
+
+  function pxForK(c,v){ var ar=c.chartArea,n=c.data.labels.length,k0=c.data.labels[0],idx=v-k0; if(idx<-0.5||idx>n-0.5) return null; var slot=(ar.right-ar.left)/n; return ar.left+(idx+0.5)*slot; }
+  function makeGuidePlugin(getGuides,isHidden){
+    return { id:'guides'+(gpid++), afterDatasetsDraw:function(c){
+      if(isHidden&&isHidden()) return; var ctx=c.ctx,ar=c.chartArea;
+      getGuides().forEach(function(g){ var px=pxForK(c,g.value); if(px==null) return;
+        ctx.save(); ctx.beginPath(); ctx.setLineDash([5,4]); ctx.lineWidth=1.5; ctx.strokeStyle=g.color;
+        ctx.moveTo(px,ar.top); ctx.lineTo(px,ar.bottom); ctx.stroke(); ctx.setLineDash([]);
+        if(g.label){ ctx.font='700 12px "Zen Kaku Gothic New",sans-serif'; ctx.fillStyle=g.color; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(g.label,px,ar.top+3); }
+        ctx.restore();
+      });
+    }};
+  }
+  function makeStemsPlugin(thr){ thr=(thr==null)?0.001:thr;
+    return { id:'stems'+(gpid++), beforeDatasetsDraw:function(c){
+      var ctx=c.ctx,y0=c.scales.y.getPixelForValue(0);
+      c.data.datasets.forEach(function(ds,i){ var meta=c.getDatasetMeta(i); if(meta.hidden) return;
+        ctx.save(); ctx.strokeStyle=ds.borderColor; ctx.globalAlpha=0.5; ctx.lineWidth=1.4;
+        meta.data.forEach(function(pt,j){ if(ds.data[j]<thr) return; ctx.beginPath(); ctx.moveTo(pt.x,y0); ctx.lineTo(pt.x,pt.y); ctx.stroke(); });
+        ctx.restore();
+      });
+    }};
+  }
+
+  /* Drag-handles on a Chart.js scatter (mouse + touch). getHandles() returns the
+     grabbable tips [{x,y,id},…] in data space; onMove(id,x,y) fires during a drag
+     with clamped data coords, and the material redraws from its own state. Wire the
+     drag once, after the chart is built. Proven in dist/内積空間/{gram_schmidt,
+     orthonormal_basis}. opts: {radius=18, clampX:[min,max], clampY:[min,max]}. */
+  function makeDraggable(chart, getHandles, onMove, opts){
+    opts=opts||{}; var R=opts.radius||18, cv=chart.canvas, drag=null, cx=opts.clampX, cy=opts.clampY;
+    cv.style.touchAction='none';
+    function at(e){ var r=cv.getBoundingClientRect(); return [e.clientX-r.left, e.clientY-r.top]; }
+    function cl(v,b){ return !b?v:(v<b[0]?b[0]:(v>b[1]?b[1]:v)); }
+    function near(p){ var hs=getHandles(), id=null, bd=R, i, h, d;
+      for(i=0;i<hs.length;i++){ h=hs[i];
+        d=Math.hypot(chart.scales.x.getPixelForValue(h.x)-p[0], chart.scales.y.getPixelForValue(h.y)-p[1]);
+        if(d<=bd){ bd=d; id=h.id; } }
+      return id; }
+    cv.addEventListener('pointermove',function(e){ var p=at(e);
+      if(drag){ onMove(drag, cl(chart.scales.x.getValueForPixel(p[0]),cx), cl(chart.scales.y.getValueForPixel(p[1]),cy)); }
+      else { cv.style.cursor = near(p)?'grab':'default'; } });
+    cv.addEventListener('pointerdown',function(e){ var id=near(at(e)); if(!id) return; drag=id;
+      try{ cv.setPointerCapture(e.pointerId); }catch(_){} cv.style.cursor='grabbing'; e.preventDefault(); });
+    function end(){ drag=null; cv.style.cursor='default'; }
+    cv.addEventListener('pointerup',end); cv.addEventListener('pointercancel',end);
+    return { dragging:function(){ return !!drag; } };
+  }
+
+  var THEME={ NORMAL:'#2f5d8e', ANOM:'#c2641f', MEAN:'#143150', SIG:'#b45309', grid:'rgba(20,30,45,0.06)', tick:'#6b6a66' };
+
+  window.setMath=setMath;
+  window.Edu={ renderMath:renderMath, renderAllMath:renderAllMath, setMath:setMath, EduModal:EduModal,
+    MathLib:{ round1:round1, poissonPMF:poissonPMF, factorial:factorial, binomPMF:binomPMF },
+    pxForK:pxForK, makeGuidePlugin:makeGuidePlugin, makeStemsPlugin:makeStemsPlugin, makeDraggable:makeDraggable, THEME:THEME };
+
+  function initAdmin(){ var t=document.getElementById('admin-toggle'); if(!t) return;
+    t.addEventListener('click',function(){ var on=document.body.classList.toggle('admin'); t.setAttribute('aria-pressed', on?'true':'false'); }); }
+
+  initCopy();
+  renderAllMath();
+  initAdmin();
+})();
+</script>
+
+<script>
+/* ===================== MATERIAL CODE（FILL）— 06 交差エントロピー損失 =====================
+   主図(自作canvas #chart): 予測 p に対する損失。y=1: CE=−ln p / MSE=(1−p)²。y=0 は鏡。pスライダ。
+   基礎解説(自作canvas): m-chart=−ln p 曲線 / m-cmp=CE と MSE の重ね / m-conv=凸(椀) vs 非凸(概念)。
+   ============================================================================== */
+(function(){
+  var L=Edu.MathLib, r1=L.round1;
+  var NAVY='#143150', BLUE='#2f5d8e', GRAY='#8d8c87', TAN='#9a8f7e', WARM='#c2641f', TICK='#5b5a54';
+
+  function initStatics(){
+    Edu.setMath('q-x','\\text{CE}=-\\ln p,\\qquad \\text{MSE}=(1-p)^2\\quad(y=1)');
+    Edu.setMath('f-loss','J(\\beta)=-\\ell(\\beta)=-\\sum_i\\bigl[y_i\\ln p_i+(1-y_i)\\ln(1-p_i)\\bigr]');
+    Edu.setMath('f-cases','y=1:\\ -\\ln p,\\qquad y=0:\\ -\\ln(1-p)');
+    Edu.setMath('f-convex','\\nabla^2 J=X^{\\top}\\operatorname{diag}\\!\\bigl(p_i(1-p_i)\\bigr)X\\succeq 0');
+    Edu.setMath('f-mle','\\min_{\\beta} J(\\beta)\\iff \\max_{\\beta}\\ell(\\beta)\\ \\ (\\text{MLE})');
+    Edu.setMath('fm-loss','J=-\\sum_i[y_i\\ln p_i+(1-y_i)\\ln(1-p_i)],\\quad y=1:\\ -\\ln p');
+    Edu.setMath('fm-compare','y=1:\\quad \\text{CE}=-\\ln p\\to\\infty,\\qquad \\text{MSE}=(1-p)^2\\le 1');
+    Edu.setMath('fm-convex','\\nabla^2 J\\succeq 0\\ \\Rightarrow\\ \\text{unique global minimum}');
+  }
+  initStatics();
+
+  function plate(c,tx,x,y,col,b){ b=b||12; c.save(); c.font='700 '+b+'px "Zen Kaku Gothic New",sans-serif'; var w=c.measureText(tx).width,p=b*0.42,ph=b+6;
+    var rx=x-w/2-p,ry=y-ph/2,rw=w+2*p,rh=ph,rr=6;
+    c.fillStyle='rgba(255,255,255,0.95)'; c.beginPath(); c.moveTo(rx+rr,ry); c.arcTo(rx+rw,ry,rx+rw,ry+rh,rr); c.arcTo(rx+rw,ry+rh,rx,ry+rh,rr); c.arcTo(rx,ry+rh,rx,ry,rr); c.arcTo(rx,ry,rx+rw,ry,rr); c.closePath(); c.fill(); c.strokeStyle='rgba(20,30,45,0.08)'; c.lineWidth=1; c.stroke();
+    c.fillStyle=col; c.textAlign='center'; c.textBaseline='middle'; c.fillText(tx,x,y); c.restore(); }
+
+  var state={ y:1 }, ZOOM=1;
+  function ce(p){ return state.y===1? -Math.log(p) : -Math.log(1-p); }
+  function mse(p){ return state.y===1? (1-p)*(1-p) : p*p; }
+
+  function fitMain(cv){ var wrap=cv.parentNode, W=Math.max(280,wrap.clientWidth||600), H=wrap.clientHeight||330, dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c:c,W:W,H:H}; }
+
+  function drawMain(){ var cv=document.getElementById('chart'); if(!cv) return; var d=fitMain(cv), c=d.c, W=d.W, H=d.H, z=ZOOM;
+    var pv=parseFloat(document.getElementById('psl').value);
+    var pad=46, x0=pad, x1=W-pad+6, y0=H-pad, y1=pad-6, YM=4.7; function X(p){return x0+p*(x1-x0);} function Y(l){return y0-Math.min(l,YM)/YM*(y0-y1);}
+    c.clearRect(0,0,W,H);
+    c.strokeStyle='#e2e0da'; c.lineWidth=1; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x0,Y(1)); c.lineTo(x1,Y(1)); c.stroke(); c.setLineDash([]);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.3; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+    c.fillStyle='#74726b'; c.font='700 '+(11*z)+'px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; [0,0.5,1].forEach(function(p){ c.fillText(p.toFixed(1),X(p),y0+5); }); c.fillText('予測確率 p',x1-40*z,y0+5*z);
+    plate(c,'二乗誤差の上限 1',X(0.5),Y(1)-10*z,'#a15a1e',10*z);
+    // CE curve
+    c.strokeStyle=NAVY; c.lineWidth=2.8*z; c.beginPath(); var f=true; for(var p=0.015;p<=0.99;p+=0.005){ var l=ce(p); if(f){c.moveTo(X(p),Y(l));f=false;} else c.lineTo(X(p),Y(l)); } c.stroke();
+    // MSE curve
+    c.strokeStyle=WARM; c.lineWidth=2.6*z; c.beginPath(); f=true; for(p=0.0;p<=1.0;p+=0.005){ var m=mse(p); if(f){c.moveTo(X(p),Y(m));f=false;} else c.lineTo(X(p),Y(m)); } c.stroke();
+    // points at pv
+    var lce=ce(pv), lmse=mse(pv);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.2*z; c.setLineDash([3,3]); c.beginPath(); c.moveTo(X(pv),y0); c.lineTo(X(pv),y1+4); c.stroke(); c.setLineDash([]);
+    c.fillStyle=NAVY; c.beginPath(); c.arc(X(pv),Y(lce),5.5*z,0,7); c.fill(); c.fillStyle=WARM; c.beginPath(); c.arc(X(pv),Y(lmse),5*z,0,7); c.fill();
+    plate(c,'CE '+lce.toFixed(2),Math.min(x1-40*z,X(pv)+2),Y(Math.min(YM-0.3,lce))-13*z,NAVY,11*z);
+    plate(c,'MSE '+lmse.toFixed(2),Math.min(x1-40*z,X(pv)+2),Y(lmse)+15*z,WARM,11*z);
+    plate(c,state.y===1?'正解 y=1（p→1 で損失 0）':'正解 y=0（p→0 で損失 0）',(x0+x1)/2,y1-2,'#5b6675',11*z);
+    // readouts
+    document.getElementById('out-p').textContent=pv.toFixed(2);
+    document.getElementById('m-ce').textContent=lce.toFixed(2);
+    document.getElementById('m-mse').textContent=lmse.toFixed(2);
+    var good=(state.y===1?pv:1-pv);
+    document.getElementById('m-hit').textContent= good>0.8?'よく当てた': good>0.5?'まあまあ': good>0.2?'外し気味':'確信して外した';
+    Edu.setMath('f-live','y='+state.y+',\\ p='+pv.toFixed(2)+':\\ \\text{CE}='+lce.toFixed(2)+',\\ \\text{MSE}='+lmse.toFixed(2)); }
+
+  document.querySelectorAll('.qa').forEach(function(b){ b.addEventListener('click',function(){ state.y=parseInt(this.dataset.y,10); document.querySelectorAll('.qa').forEach(function(x){x.classList.toggle('active',x===b);}); drawMain(); }); });
+  document.getElementById('psl').addEventListener('input',drawMain);
+  drawMain();
+  var _rt; window.addEventListener('resize',function(){ clearTimeout(_rt); _rt=setTimeout(drawMain,120); });
+
+  var zoomOv=document.getElementById('zoom'), zhost=document.getElementById('zoom-host'), curFig=null, phn=null;
+  function openZoom(id){ var fig=document.getElementById(id); if(!fig)return; curFig=fig; phn=document.createElement('div'); fig.parentNode.insertBefore(phn,fig); zhost.appendChild(fig); fig.classList.add('zoomed'); zoomOv.classList.add('open'); document.body.style.overflow='hidden'; ZOOM=1.6; setTimeout(drawMain,50); }
+  function closeZoom(){ if(!curFig)return; curFig.classList.remove('zoomed'); phn.parentNode.insertBefore(curFig,phn); phn.remove(); zoomOv.classList.remove('open'); document.body.style.overflow=''; curFig=null; phn=null; ZOOM=1; setTimeout(drawMain,50); }
+  document.querySelectorAll('.fig-zoom').forEach(function(b){ b.addEventListener('click',function(){ openZoom(this.dataset.fig); }); });
+  var zc=document.getElementById('zoom-close'); if(zc) zc.addEventListener('click', closeZoom);
+  if(zoomOv) zoomOv.addEventListener('click',function(e){ if(e.target===zoomOv) closeZoom(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&zoomOv&&zoomOv.classList.contains('open')) closeZoom(); });
+
+  function sizeCanvas(cv,H){ var wrap=cv.parentNode, W=Math.max(280,Math.min(wrap.clientWidth||360,360)), dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c:c,W:W,H:H}; }
+
+  function lossAxes(c,W,H,YM){ var pad=28, x0=pad+8, x1=W-pad, y0=H-pad-4, y1=pad;
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+    return {x0:x0,x1:x1,y0:y0,y1:y1,X:function(p){return x0+p*(x1-x0);},Y:function(l){return y0-Math.min(l,YM)/YM*(y0-y1);}}; }
+
+  function drawCE(){ var cv=document.getElementById('m-chart'); if(!cv) return; var d=sizeCanvas(cv,210), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var A=lossAxes(c,W,H,4.7);
+    c.strokeStyle=NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var p=0.015;p<=0.995;p+=0.005){ var l=-Math.log(p); if(f){c.moveTo(A.X(p),A.Y(l));f=false;} else c.lineTo(A.X(p),A.Y(l)); } c.stroke();
+    c.fillStyle=NAVY; c.beginPath(); c.arc(A.X(1),A.Y(0),4,0,7); c.fill(); plate(c,'p=1 で損失 0',A.X(0.82),A.Y(0.3),NAVY,10.5);
+    plate(c,'p→0 で無限大',A.X(0.22),A.Y(3.6),'#8a7c63',10.5);
+    c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('予測確率 p（正解 y=1）',W/2,H-12); }
+
+  function drawCmp(){ var cv=document.getElementById('m-cmp'); if(!cv) return; var d=sizeCanvas(cv,210), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var A=lossAxes(c,W,H,4.7);
+    c.strokeStyle='#e2e0da'; c.lineWidth=1; c.setLineDash([3,3]); c.beginPath(); c.moveTo(A.x0,A.Y(1)); c.lineTo(A.x1,A.Y(1)); c.stroke(); c.setLineDash([]);
+    c.strokeStyle=NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var p=0.015;p<=0.995;p+=0.005){ var l=-Math.log(p); if(f){c.moveTo(A.X(p),A.Y(l));f=false;} else c.lineTo(A.X(p),A.Y(l)); } c.stroke();
+    c.strokeStyle=WARM; c.lineWidth=2.4; c.beginPath(); f=true; for(p=0;p<=1;p+=0.005){ var m=(1-p)*(1-p); if(f){c.moveTo(A.X(p),A.Y(m));f=false;} else c.lineTo(A.X(p),A.Y(m)); } c.stroke();
+    plate(c,'交差エントロピー',A.X(0.28),A.Y(2.4),NAVY,10.5); plate(c,'二乗誤差（≤1）',A.X(0.4),A.Y(0.55),'#c2641f',10.5);
+    c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('予測確率 p（正解 y=1）',W/2,H-12); }
+
+  function drawConv(){ var cv=document.getElementById('m-conv'); if(!cv) return; var d=sizeCanvas(cv,210), c=d.c, W=d.W, H=d.H; c.clearRect(0,0,W,H);
+    var mid=W/2;
+    (function(){ var x0=24,x1=mid-12,y0=H-30,y1=24; function X(u){return x0+(u+3)/6*(x1-x0);} function Y(v){return y0-v/9*(y0-y1);}
+      c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+      c.strokeStyle=NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var u=-3;u<=3.001;u+=0.05){ var v=0.9*u*u+0.6; if(f){c.moveTo(X(u),Y(v));f=false;} else c.lineTo(X(u),Y(v)); } c.stroke();
+      c.fillStyle=NAVY; c.beginPath(); c.arc(X(0),Y(0.6),4,0,7); c.fill(); plate(c,'谷が一つ',X(0),Y(0.6)+16,NAVY,10.5);
+      plate(c,'交差エントロピー（凸）',(x0+x1)/2,y1-4,'#5b6675',10.5); })();
+    (function(){ var x0=mid+16,x1=W-16,y0=H-30,y1=24; function X(u){return x0+(u+3)/6*(x1-x0);} function Y(v){return y0-v/9*(y0-y1);}
+      c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+      c.strokeStyle=WARM; c.lineWidth=2.6; c.beginPath(); var f=true; for(var u=-3;u<=3.001;u+=0.03){ var v=0.5*u*u - 1.6*Math.cos(1.7*u)+2.4; if(f){c.moveTo(X(u),Y(v));f=false;} else c.lineTo(X(u),Y(v)); } c.stroke();
+      c.fillStyle=WARM; c.beginPath(); c.arc(X(-1.85),Y(0.5*3.42-1.6*Math.cos(-3.14)+2.4),3.6,0,7); c.fill(); c.beginPath(); c.arc(X(1.85),Y(0.5*3.42-1.6*Math.cos(3.14)+2.4),3.6,0,7); c.fill();
+      plate(c,'谷が複数',(x0+x1)/2,Y(1.0)+2,'#a15a1e',10.5);
+      plate(c,'二乗誤差（非凸・概念図）',(x0+x1)/2,y1-4,'#5b6675',10.5); })();
+    c.strokeStyle='#e8e7e3'; c.lineWidth=1; c.beginPath(); c.moveTo(mid,20); c.lineTo(mid,H-20); c.stroke();
+    c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('係数 β',W/2,H-12); }
+
+  var modal=Edu.EduModal('overlay', function(){ setTimeout(function(){ drawCE(); drawCmp(); drawConv(); },60); });
+  document.getElementById('open-basics').addEventListener('click', modal.open);
+  document.getElementById('modal-close').addEventListener('click', modal.close);
+})();
+</script>
+<div class="hk-ov" id="hk-ov" role="dialog" aria-modal="true" aria-label="補足">
+  <div class="hk-card">
+    <div class="hk-head"><div><p class="hk-k">補足</p><h4>—</h4></div>
+      <button class="hk-close" aria-label="補足を閉じる"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+    <div class="hk-body"></div>
+  </div>
+</div>
+<script>
+/* ===================== HOSOKU（補足）— kit-native pop-outs（紺アカデミックに翻案した /hosoku 層）====
+   この <script> = 補足レイヤーのエンジン本体。helpers（rrect/plate/arrow/fit/para）と A バンドル、
+   open/close/P-scan/チップ配線は KEEP VERBATIM。差し替えるのは下の HK={...} の中身だけ（FILL）。
+   各エントリ: { k:小ラベル, title:大見出し, html:本文（prose+検算 hk-num+目から鱗 hk-key+図枠 FW()）,
+   fig:function(cv,A){ …動く canvas… } }。チップは本文中に <button class="hk-chip" data-hk="KEY">。
+   開いている間 P で本文 <b>/<strong> のマーカーが左→右に走る。詳細は reference/hosoku-layer.md。
+   ================================================================================================ */
+(function(){
+  if(!window.Edu) return;
+  var DEG=Math.PI/180, R2=Math.SQRT1_2;
+  var NAVY='#143150', BLUE='#2f5d8e', TAN='#9a8f7e', GRAY='#8d8c87', GREEN='#1f6f4f', SLATE='#8a8f9c';
+  function rrect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function plate(c,t,x,y,col,b){ b=b||12.5; c.save(); c.font='700 '+b+'px "Zen Kaku Gothic New",sans-serif'; var w=c.measureText(t).width,p=b*0.42,ph=b+6;
+    c.fillStyle='rgba(255,255,255,0.95)'; rrect(c,x-w/2-p,y-ph/2,w+2*p,ph,6); c.fill(); c.strokeStyle='rgba(20,30,45,0.08)'; c.lineWidth=1; rrect(c,x-w/2-p,y-ph/2,w+2*p,ph,6); c.stroke();
+    c.fillStyle=col; c.textAlign='center'; c.textBaseline='middle'; c.fillText(t,x,y); c.restore(); }
+  function arrow(c,x1,y1,x2,y2,col,w,dash){ var a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1),h=Math.min(11,Math.max(6,L*0.26)),s=0.4,bx=x2-h*0.86*Math.cos(a),by=y2-h*0.86*Math.sin(a);
+    c.save(); c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w; c.lineCap='round'; c.lineJoin='round'; c.setLineDash(dash||[]); c.beginPath(); c.moveTo(x1,y1); c.lineTo(bx,by); c.stroke(); c.setLineDash([]);
+    c.beginPath(); c.moveTo(x2,y2); c.lineTo(x2-h*Math.cos(a-s),y2-h*Math.sin(a-s)); c.lineTo(x2-h*Math.cos(a+s),y2-h*Math.sin(a+s)); c.closePath(); c.fill(); c.restore(); }
+  function fit(cv){ var wrap=cv.parentNode, w=wrap.clientWidth||340, W=Math.max(260,Math.min(w,380)), H=Math.round(W*0.72), dpr=window.devicePixelRatio||1;
+    cv.style.width=W+'px'; cv.style.height=H+'px'; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); var c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {ctx:c,W:W,H:H}; }
+  function para(c,W,H,fn,roots,curX){ var L0=-1,L1=6,pad=26;
+    function X(l){ return pad+(l-L0)/(L1-L0)*(W-2*pad); }
+    var ymin=1e9,ymax=-1e9,l,y; for(l=L0;l<=L1;l+=0.1){ y=fn(l); if(y<ymin)ymin=y; if(y>ymax)ymax=y; } ymin=Math.min(ymin,-0.8); ymax=Math.max(ymax,0.8); var yr=(ymax-ymin)||1;
+    function Y(y){ return H-pad-(y-ymin)/yr*(H-2*pad); }
+    c.clearRect(0,0,W,H);
+    c.strokeStyle='#c9c7c1'; c.lineWidth=1.3; c.beginPath(); c.moveTo(pad,Y(0)); c.lineTo(W-pad,Y(0)); c.stroke();
+    c.fillStyle='#74726b'; c.font='700 11px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='middle';
+    for(l=0;l<=6;l++){ c.fillText(''+l, X(l), Y(0)+13); }
+    c.strokeStyle='#143150'; c.lineWidth=2.6; c.beginPath(); var f=true; for(l=L0;l<=L1+1e-9;l+=0.08){ y=fn(l); if(f){ c.moveTo(X(l),Y(y)); f=false; } else c.lineTo(X(l),Y(y)); } c.stroke();
+    (roots||[]).forEach(function(r){ c.fillStyle='#143150'; c.beginPath(); c.arc(X(r),Y(0),5,0,7); c.fill(); plate(c,'λ='+r,X(r),Y(0)+16,'#143150',11); });
+    if(curX!=null){ c.strokeStyle='#9a8f7e'; c.lineWidth=2; c.setLineDash([5,4]); c.beginPath(); c.moveTo(X(curX),pad-4); c.lineTo(X(curX),H-pad+4); c.stroke(); c.setLineDash([]); }
+    return {X:X,Y:Y}; }
+  var ov=document.getElementById('hk-ov'); if(!ov) return;
+  var elK=ov.querySelector('.hk-k'), elT=ov.querySelector('h4'), elBody=ov.querySelector('.hk-body'), running=false;
+  var A={ plate:plate, arrow:arrow, fit:fit, DEG:DEG, R2:R2, NAVY:NAVY, BLUE:BLUE, TAN:TAN, GRAY:GRAY, GREEN:GREEN, SLATE:SLATE,
+    raf:function(fn){ running=true; (function loop(){ if(!running) return; fn(); requestAnimationFrame(loop); })(); }, para:para };
+  var BULB='<span class="hk-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1h6c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span>';
+  function FW(label){ return '<div class="hk-figwrap"><canvas class="hk-fig" role="img" aria-label="'+label+'">補足の図</canvas></div>'; }
+
+  function sig(z){return 1/(1+Math.exp(-z));}
+  var HK={
+    punish:{ k:'補足 ・ 罰の形', title:'なぜ確信の外れを強く罰するのか',
+      html:'<p>交差エントロピー −ln p は、正解を p と予測したときの損失。<b>よく当てる（p→1）と損失 0</b>、<b>確信して外す（p→0）と無限大</b>。二乗誤差 (1−p)² は最大でも 1 で頭打ちなので、「絶対合格」と言い切って落ちても罰が 1 で止まる。確率の予測では、自信の裏付けを求めたい。無限に罰する交差エントロピーは、根拠のない断言を戒め、確率を正直に出させる。</p>'
+        +'<div class="hk-ctl"><label>予測確率 p（正解 y=1）</label><input class="hk-st" type="range" min="0.02" max="0.98" step="0.02" value="0.5" aria-label="予測確率 p"><span class="hk-out">0.50</span></div>'
+        +FW('予測 p に対する交差エントロピー −ln p（無限大へ）と二乗誤差 (1−p)²（最大 1）を重ね、可動点で比べる図')
+        +'<div class="hk-num">p=0.5：CE=0.69、MSE=0.25。p=0.1：CE=2.30、MSE=0.81。p=0.01：CE=4.61、MSE=0.98。確信して外すほど差が開く。</div>'
+        +'<div class="hk-key">'+BULB+'<div>交差エントロピーは<b>確信の外れを無限に罰する</b>。だから根拠のない断言をせず、確率を正直に出す学習になる。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function draw(){ var pv=parseFloat(sl.value); out.textContent=pv.toFixed(2); c.clearRect(0,0,W,H);
+          var pad=28, x0=pad+8, x1=W-pad, y0=H-pad-4, y1=pad, YM=4.7; function X(p){return x0+p*(x1-x0);} function Y(l){return y0-Math.min(l,YM)/YM*(y0-y1);}
+          c.strokeStyle='#e2e0da'; c.lineWidth=1; c.setLineDash([3,3]); c.beginPath(); c.moveTo(x0,Y(1)); c.lineTo(x1,Y(1)); c.stroke(); c.setLineDash([]);
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(x0,y1); c.lineTo(x0,y0); c.stroke();
+          c.strokeStyle=A.NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var p=0.015;p<=0.995;p+=0.005){ var l=-Math.log(p); if(f){c.moveTo(X(p),Y(l));f=false;} else c.lineTo(X(p),Y(l)); } c.stroke();
+          c.strokeStyle='#c2641f'; c.lineWidth=2.4; c.beginPath(); f=true; for(p=0;p<=1;p+=0.005){ var m=(1-p)*(1-p); if(f){c.moveTo(X(p),Y(m));f=false;} else c.lineTo(X(p),Y(m)); } c.stroke();
+          c.fillStyle=A.NAVY; c.beginPath(); c.arc(X(pv),Y(-Math.log(pv)),5,0,7); c.fill(); c.fillStyle='#c2641f'; c.beginPath(); c.arc(X(pv),Y((1-pv)*(1-pv)),4.6,0,7); c.fill();
+          A.plate(c,'CE '+(-Math.log(pv)).toFixed(2),Math.min(x1-40,X(pv)+2),Y(Math.min(YM-0.3,-Math.log(pv)))-12,A.NAVY,10.5);
+          A.plate(c,'MSE '+((1-pv)*(1-pv)).toFixed(2),Math.min(x1-40,X(pv)+2),Y((1-pv)*(1-pv))+14,'#c2641f',10.5); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    convex_ce:{ k:'補足 ・ 凸性', title:'交差エントロピーは凸（谷が一つ）',
+      html:'<p>関数が<b>凸</b>とは、椀のように下にふくらんだ形で、谷が一つしかないこと。交差エントロピー損失は係数について凸で、二階微分の行列 XᵀDX（D は pᵢ(1−pᵢ) の対角）が<b>つねに 0 以上</b>。だから、どこから下り始めても必ず同じ最小点に着き、<b>局所解に迷わない</b>。この素直さが、勾配降下で確実に学習できる根拠になる。</p>'
+        +'<div class="hk-ctl"><label>スタート位置</label><input class="hk-st" type="range" min="-3" max="3" step="0.25" value="-2.5" aria-label="開始位置"><span class="hk-out">−2.5</span></div>'
+        +FW('凸な椀の上で、どのスタート位置から下ってもボールが同じ谷底に転がり着く図')
+        +'<div class="hk-num">凸＝二階微分 ≥0。谷が一つなので、初期値によらず最小点は一意。ロジ回帰の交差エントロピーは常に凸（データによらない）。</div>'
+        +'<div class="hk-key">'+BULB+'<div>凸だから<b>谷は一つ</b>。どこから下っても同じ最小へ。初期値や運に左右されない。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function fq(u){ return 0.85*u*u+0.5; }
+        function draw(){ var s0=parseFloat(sl.value); out.textContent=s0.toFixed(1); c.clearRect(0,0,W,H);
+          var pad=28, x0=pad+8, x1=W-pad, y0=H-pad-4, y1=pad; function X(u){return x0+(u+3)/6*(x1-x0);} function Y(v){return y0-v/8.5*(y0-y1);}
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(X(0),y1); c.lineTo(X(0),y0); c.stroke();
+          c.strokeStyle=A.NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var u=-3;u<=3.001;u+=0.04){ if(f){c.moveTo(X(u),Y(fq(u)));f=false;} else c.lineTo(X(u),Y(fq(u))); } c.stroke();
+          c.fillStyle='#c2641f'; c.beginPath(); c.arc(X(0),Y(0.5),4.5,0,7); c.fill(); A.plate(c,'唯一の谷底',X(0),Y(0.5)+16,'#c2641f',10.5);
+          // rolling ball from s0
+          var b=s0; for(var k=0;k<40;k++){ var g=1.7*b; b-=0.12*g; } // converge to 0
+          c.fillStyle=A.NAVY; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(X(s0),Y(fq(s0)),5.5,0,7); c.fill(); c.stroke();
+          A.plate(c,'ここから下る',X(s0),Y(fq(s0))-14,A.NAVY,10.5);
+          A.plate(c,'凸（下にふくらむ椀）',W/2,y1-2,'#5b6675',11); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    mse_nonconvex:{ k:'補足 ・ 非凸', title:'二乗誤差は非凸になりうる',
+      html:'<p>二乗誤差 Σ(yᵢ−σ(zᵢ))² は、シグモイドを内側に含むため、係数について<b>非凸</b>になりうる。谷が複数できると、勾配降下は最初にたどり着いた<b>浅い谷（局所解）</b>で止まり、より良い深い谷を見逃す。どこから始めるか（初期値）や運に結果が左右される。交差エントロピーにはこの心配がない（常に凸）。だから確率の学習には交差エントロピーを使う。</p>'
+        +'<div class="hk-ctl"><label>スタート位置</label><input class="hk-st" type="range" min="-3" max="3" step="0.25" value="-2.2" aria-label="開始位置"><span class="hk-out">−2.2</span></div>'
+        +FW('非凸な曲面（谷が二つ）の上で、スタート位置しだいで浅い谷か深い谷のどちらに落ちるかが変わる図（概念）')
+        +'<div class="hk-num">非凸＝谷が複数。左から始めると浅い谷、右から始めると深い谷、のように初期値で行き先が変わる。二乗誤差＋シグモイドで起こりうる。</div>'
+        +'<div class="hk-key">'+BULB+'<div>非凸だと<b>局所解の罠</b>。初期値しだいで最良を逃す。だから確率の学習では非凸の二乗誤差を避ける。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function fw(u){ return 0.45*u*u - 1.7*Math.cos(1.8*u) + 2.4; }
+        function grad(u){ return 0.9*u + 1.7*1.8*Math.sin(1.8*u); }
+        function draw(){ var s0=parseFloat(sl.value); out.textContent=s0.toFixed(1); c.clearRect(0,0,W,H);
+          var pad=28, x0=pad+8, x1=W-pad, y0=H-pad-4, y1=pad; function X(u){return x0+(u+3)/6*(x1-x0);} function Y(v){return y0-v/9*(y0-y1);}
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(X(0),y1); c.lineTo(X(0),y0); c.stroke();
+          c.strokeStyle='#c2641f'; c.lineWidth=2.6; c.beginPath(); var f=true; for(var u=-3;u<=3.001;u+=0.03){ if(f){c.moveTo(X(u),Y(fw(u)));f=false;} else c.lineTo(X(u),Y(fw(u))); } c.stroke();
+          // roll from s0 by gradient
+          var b=s0; for(var k=0;k<60;k++){ b-=0.06*grad(b); }
+          c.fillStyle='#8d8c87'; c.beginPath(); c.arc(X(b),Y(fw(b)),4.5,0,7); c.fill(); A.plate(c,'落ちた谷',X(b),Y(fw(b))+15,'#7c7b76',10.5);
+          c.fillStyle=A.NAVY; c.strokeStyle='#fff'; c.lineWidth=2; c.beginPath(); c.arc(X(s0),Y(fw(s0)),5.5,0,7); c.fill(); c.stroke(); A.plate(c,'ここから',X(s0),Y(fw(s0))-14,A.NAVY,10.5);
+          A.plate(c,'非凸（谷が複数・概念図）',W/2,y1-2,'#5b6675',11); }
+        sl.addEventListener('input',draw); draw(); } },
+
+    grad_vanish:{ k:'補足 ・ 勾配消失', title:'二乗誤差は勾配が消える',
+      html:'<p>学習は勾配（傾き）を頼りに進む。二乗誤差の勾配には <b>σ′(z)＝σ(1−σ)</b> が掛かる。自信をもって外した所（z が大きく外れ、σ′≈0）では勾配がほぼ 0 になり、<b>学習が止まる</b>（勾配消失）。交差エントロピーでは、微分の途中で σ′ が約分で<b>消え</b>、勾配は誤差 (p−y) のまま。だから確信して外していても、勾配は大きく残り、学習が止まらない。</p>'
+        +'<div class="hk-ctl"><label>z（確信の強さ・正解 y=1）</label><input class="hk-st" type="range" min="-6" max="6" step="0.5" value="-4" aria-label="z"><span class="hk-out">−4.0</span></div>'
+        +FW('確信して外した所（z が負に大）で、二乗誤差の勾配（σ′ 込み）が 0 に沈み、交差エントロピーの勾配は残る様子を示す図')
+        +'<div class="hk-num">正解 y=1。交差エントロピー勾配 ∝ (p−1)。二乗誤差勾配 ∝ (p−1)·σ′。z=−4：p=0.018、σ′=0.018。CE 勾配≈−0.98、MSE 勾配≈−0.98·0.018≈−0.018（ほぼ 0）。</div>'
+        +'<div class="hk-key">'+BULB+'<div>二乗誤差は σ′ で<b>勾配が消える</b>。交差エントロピーは σ′ が約分で消え<b>勾配が残る</b>。だから学習が止まらない。</div></div>',
+      fig:function(cv,A){ var d=A.fit(cv),c=d.ctx,W=d.W,H=d.H; var root=cv.closest('.hk-card'), sl=root.querySelector('.hk-st'), out=root.querySelector('.hk-out');
+        function draw(){ var z=parseFloat(sl.value); out.textContent=z.toFixed(1); c.clearRect(0,0,W,H);
+          var pad=28, x0=pad+8, x1=W-pad, y0=(H-8)/2, ya=pad; function X(v){return x0+(v+6)/12*(x1-x0);} function Y(g){return y0-g*(y0-ya);}
+          c.strokeStyle='#c9c7c1'; c.lineWidth=1.2; c.beginPath(); c.moveTo(x0,y0); c.lineTo(x1,y0); c.moveTo(X(0),ya); c.lineTo(X(0),H-24); c.stroke();
+          // |CE grad| = 1-p, |MSE grad| = (1-p)*sig'(z)
+          c.strokeStyle=A.NAVY; c.lineWidth=2.6; c.beginPath(); var f=true; for(var v=-6;v<=6.001;v+=0.1){ var p=sig(v), g=(1-p); if(f){c.moveTo(X(v),Y(g));f=false;} else c.lineTo(X(v),Y(g)); } c.stroke();
+          c.strokeStyle='#c2641f'; c.lineWidth=2.6; c.beginPath(); f=true; for(v=-6;v<=6.001;v+=0.1){ p=sig(v); var gm=(1-p)*p*(1-p); if(f){c.moveTo(X(v),Y(gm));f=false;} else c.lineTo(X(v),Y(gm)); } c.stroke();
+          var p0=sig(z); c.fillStyle=A.NAVY; c.beginPath(); c.arc(X(z),Y(1-p0),5,0,7); c.fill(); c.fillStyle='#c2641f'; c.beginPath(); c.arc(X(z),Y((1-p0)*p0*(1-p0)),4.6,0,7); c.fill();
+          A.plate(c,'交差エントロピー（残る）',X(-3.0),Y(0.9),A.NAVY,10); A.plate(c,'二乗誤差（消える）',X(2.6),Y(0.16),'#c2641f',10);
+          A.plate(c,'← 確信して外す（勾配が問題）',X(-3),H-14,'#5b6675',10);
+          c.fillStyle='#74726b'; c.font='700 10px "Zen Kaku Gothic New",sans-serif'; c.textAlign='center'; c.textBaseline='top'; c.fillText('z',x1-2,y0+4); }
+        sl.addEventListener('input',draw); draw(); } }
+  };
+
+  function open(key){ var e=HK[key]; if(!e) return; running=false;
+    elK.textContent=e.k||'補足'; elT.textContent=e.title; elBody.innerHTML=e.html; Edu.renderAllMath(elBody);
+    var cv=elBody.querySelector('canvas.hk-fig'); if(cv&&e.fig){ setTimeout(function(){ e.fig(cv,A); },20); }
+    ov.classList.add('open'); document.body.style.overflow='hidden'; }
+  function close(){ running=false; ov.classList.remove('open'); document.body.style.overflow=''; }
+  // P-scan: 本文 prose の <b>/<strong> の紺マーカーを左→右へ再走査する
+  function sweep(){ var bs=elBody.querySelectorAll('p b, p strong');
+    bs.forEach(function(b){ b.classList.remove('hk-pop'); b.style.removeProperty('--d'); });
+    void elBody.offsetWidth;
+    bs.forEach(function(b,k){ b.style.setProperty('--d',(k*0.08)+'s'); b.classList.add('hk-pop'); }); }
+  ov.addEventListener('click',function(e){ if(e.target===ov) close(); });
+  ov.querySelector('.hk-close').addEventListener('click', close);
+  document.addEventListener('keydown',function(e){ if(!ov.classList.contains('open')) return;
+    if(e.key==='Escape'){ close(); return; }
+    if(e.key==='p'||e.key==='P'){ e.preventDefault(); sweep(); } });
+  document.querySelectorAll('.hk-chip').forEach(function(c){ c.addEventListener('click',function(){ open(c.getAttribute('data-hk')); }); });
+})();
+
+</script>
+</body>
+</html>

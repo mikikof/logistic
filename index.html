@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ロジスティック回帰 ― 0か1かを、確率で予測する（解説ツール一覧）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#ffffff; --page-bg:#f5f4f1; --subtle:#f7f6f3;
+    --ink:#2b2a28; --ink-soft:#494843; --ink-faint:#74736e;
+    --line:#e8e7e3; --line-2:#dedcd6;
+    --navy:#1f3f63; --navy-deep:#143150; --navy-mid:#2f5d8e;
+    --navy-tint:#eef2f8; --navy-tint-bd:#d4dfee; --radius:8px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0; background:var(--page-bg); font-family:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Hiragino Sans","Yu Gothic",Meiryo,sans-serif; color:var(--ink); font-weight:500; line-height:1.75; font-feature-settings:"palt" 1;}
+  .page{max-width:780px; margin:28px auto; background:var(--paper); border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 3px rgba(20,30,45,.05), 0 8px 28px rgba(20,30,45,.05); padding:48px 56px 40px;}
+  .kicker{font-size:13px; color:var(--ink-soft); margin-bottom:14px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
+  .badge{display:inline-block; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy); font-size:12px; font-weight:500; padding:3px 11px; border-radius:6px; letter-spacing:.02em}
+  h1{font-size:30px; font-weight:700; color:var(--navy-deep); line-height:1.32; letter-spacing:-.01em; margin:0 0 12px}
+  .lead{font-size:16px; color:var(--ink-soft); margin:0 0 26px}
+  .list{display:flex; flex-direction:column; gap:16px}
+  a.card{display:flex; gap:18px; align-items:flex-start; text-decoration:none; color:inherit; background:#fff; border:1px solid var(--line-2); border-radius:12px; padding:20px 22px; transition:.14s}
+  a.card:hover{border-color:var(--navy-mid); box-shadow:0 2px 10px rgba(20,30,45,.07); transform:translateY(-1px)}
+  .num{flex:none; width:46px; height:46px; border-radius:10px; background:var(--navy-tint); border:1px solid var(--navy-tint-bd); color:var(--navy-deep); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px}
+  .body{flex:1; min-width:0}
+  .ct{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:4px}
+  .ctt{font-size:18px; font-weight:700; color:var(--navy-deep)}
+  .tag{font-size:11.5px; color:var(--navy); background:var(--navy-tint); border:1px solid var(--navy-tint-bd); border-radius:5px; padding:2px 8px; font-weight:500}
+  .cd{font-size:14px; color:var(--ink-soft); margin:0}
+  .topics{margin-top:9px; display:flex; flex-wrap:wrap; gap:7px}
+  .topics span{font-size:12px; color:var(--ink-faint); background:var(--subtle); border:1px solid var(--line); border-radius:5px; padding:2px 8px}
+  .go{flex:none; align-self:center; color:var(--ink-faint); display:flex}
+  a.card:hover .go{color:var(--navy)}
+  .go svg{width:20px; height:20px}
+  .chap{font-size:12px; font-weight:700; color:var(--navy); letter-spacing:.04em; margin:22px 0 2px; display:flex; align-items:center; gap:8px}
+  .chap::before{content:""; width:14px; height:3px; border-radius:2px; background:var(--navy-mid)}
+  .chap:first-of-type{margin-top:4px}
+  hr.div{border:none; border-top:1px solid var(--line); margin:28px 0 14px}
+  .foot{font-size:12px; color:var(--ink-faint); line-height:1.7}
+  @media (max-width:600px){ .page{padding:30px 20px 26px; margin:14px; border-radius:12px} h1{font-size:24px} a.card{padding:16px} }
+</style>
+</head>
+<body>
+<main class="page">
+  <div class="kicker"><span class="badge">分類 ・ ロジスティック回帰</span> 0か1かを、確率で予測する</div>
+  <h1>ロジスティック回帰 ― 0か1かを、確率で予測する</h1>
+  <p class="lead">結果が「合格か不合格か」「陽性か陰性か」のように 0 か 1 かのとき、直線を当てはめると予測が 0 と 1 の外へ出て、確率として読めない。そこで確率そのものを S 字（シグモイド）で表し、係数を最尤法で決め、しきい値で判定し、混同行列と ROC で測る。高校で学ぶ指数・対数・微分と、大学で学ぶ確率・最適化を土台に、動く図と数式でたどる。通す例は「勉強時間から試験の合否を予測する」で統一する。各ページは「問題 → 考え方 → 動く図 → 直感と数学のつなぎ」で読む。<b>数学に不安があれば、まず第0部の「はじめに」と「前提の道具箱」から読むとよい。</b></p>
+
+  <div class="list">
+
+    <div class="chap">第0部 ・ はじめに（初学者はここから）</div>
+
+    <a class="card" href="intro.html">
+      <div class="num"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></div>
+      <div class="body">
+        <div class="ct"><span class="ctt">はじめに ― 分類とは、このツールの歩き方</span><span class="tag">導入</span></div>
+        <p class="cd">結果が 0 か 1 かのものを確率で予測するとはどういうことか。回帰との違い、確率の読み方、全体の地図、そして基礎解説・補足チップ・動く図の使い方を確かめる。数学に不安があればここから。</p>
+        <div class="topics"><span>回帰と分類</span><span>確率＝割合</span><span>全体地図</span><span>ツールの歩き方</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="toolbox.html">
+      <div class="num"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17v3h3l5.3-5.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2-2z"/></svg></div>
+      <div class="body">
+        <div class="ct"><span class="ctt">前提の道具箱 ― 指数・対数・微分・確率</span><span class="tag">道具箱</span></div>
+        <p class="cd">このツールで使う数学の道具を、最小限だけ一か所に。指数 e⁻ᶻ、対数（オッズを対数オッズへ）、微分（＝傾き）、確率とオッズ。各ページで詰まったら、ここへ戻って確かめればよい。</p>
+        <div class="topics"><span>指数 e⁻ᶻ</span><span>対数 ln</span><span>微分＝傾き</span><span>確率とオッズ</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <div class="chap">第1部 ・ 確率を S 字で表す（モデルの形）</div>
+
+    <a class="card" href="why_not_linear.html">
+      <div class="num">01</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">なぜ直線ではダメか ― 0/1 に線を引く</span><span class="tag">3-1</span></div>
+        <p class="cd">0 か 1 かの結果に直線 ŷ=β₀+β₁x を当てると、予測が 0 や 1 の外へ出て確率として読めない。ばらつきも一定でない。だから確率そのものを、必ず 0 と 1 のあいだに収まる形で表す動機が生まれる。</p>
+        <div class="topics"><span>y∈{0,1}</span><span>ŷ が [0,1] を外れる</span><span>Var(y|x)=p(1−p)</span><span>確率で表す</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="sigmoid.html">
+      <div class="num">02</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">シグモイド関数 ― 実数を確率へ</span><span class="tag">3-2</span></div>
+        <p class="cd">線形予測子 z=β₀+β₁x は実数全体を動く。これを (0,1) の確率へ押し込むのがシグモイド σ(z)=1/(1+e⁻ᶻ)。z=0 で 1/2、傾きは z=0 で最大になり、微分は σ′=σ(1−σ) という自己完結の形をもつ。</p>
+        <div class="topics"><span>σ(z)=1/(1+e⁻ᶻ)</span><span>値域 (0,1)</span><span>σ′=σ(1−σ)</span><span>傾き最大 1/4</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="odds_logit.html">
+      <div class="num">03</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">オッズとロジット ― 係数をどう読むか</span><span class="tag">3-3</span></div>
+        <p class="cd">確率 p を「オッズ p/(1−p)」に直し、対数をとると logit(p)=ln{p/(1−p)}=z。ロジスティック回帰は「対数オッズの線形回帰」である。係数 βⱼ は、xⱼ を 1 増やすとオッズが eᵝⱼ 倍になる（オッズ比）と読める。</p>
+        <div class="topics"><span>オッズ p/(1−p)</span><span>logit(p)=z</span><span>オッズ比 eᵝ</span><span>係数の解釈</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="decision_boundary.html">
+      <div class="num">04</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">決定境界 ― z=0 が引く直線</span><span class="tag">3-4</span></div>
+        <p class="cd">p≥0.5 は z≥0 と同じ。特徴量が 2 つなら β₀+β₁x₁+β₂x₂=0 が平面上の直線になり、それが 2 クラスを分ける決定境界である。しきい値 t を変えることは、境界を logit(t) だけ平行移動することにあたる。</p>
+        <div class="topics"><span>p≥0.5 ⇔ z≥0</span><span>β₀+β₁x₁+β₂x₂=0</span><span>線形境界</span><span>p≥t ⇔ z≥logit(t)</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <div class="chap">第2部 ・ 係数をどう決めるか（最尤と勾配）</div>
+
+    <a class="card" href="likelihood_mle.html">
+      <div class="num">05</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">確率モデルと最尤法 ― データを最も起こりやすく</span><span class="tag">3-5</span></div>
+        <p class="cd">各観測を成功確率 p(x) のコイン投げ（ベルヌーイ）とみなす。手元のデータが最も起こりやすくなる係数を選ぶのが最尤法。尤度の積は対数をとって、対数尤度 ℓ=Σ[y ln p+(1−y)ln(1−p)] の和に直す。</p>
+        <div class="topics"><span>Bernoulli(p)</span><span>尤度 L=∏pʸ(1−p)¹⁻ʸ</span><span>対数尤度 ℓ</span><span>閉じた解なし</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="cross_entropy.html">
+      <div class="num">06</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">交差エントロピー損失 ― なぜ二乗誤差でないか</span><span class="tag">3-6</span></div>
+        <p class="cd">対数尤度を符号反転した J=−Σ[y ln p+(1−y)ln(1−p)] が交差エントロピー損失（log loss）。二乗誤差はシグモイドと組むと非凸で局所解に嵌り、自信を持って外すと勾配が消える。交差エントロピーは凸で、そうならない。</p>
+        <div class="topics"><span>log loss</span><span>凸性（大域最適）</span><span>MSE は非凸</span><span>勾配消失の回避</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="gradient_descent.html">
+      <div class="num">07</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">勾配と学習 ― 誤差 × 特徴量を足す</span><span class="tag">3-7</span></div>
+        <p class="cd">σ′=σ(1−σ) を使うと、損失の勾配は ∂J/∂βⱼ=Σ(pᵢ−yᵢ)xᵢⱼ になる。予測誤差を特徴量で重み付けて足すだけで、線形回帰の勾配とまったく同じ形。これを繰り返し引く勾配降下で係数が定まる。</p>
+        <div class="topics"><span>∂J/∂βⱼ=Σ(pᵢ−yᵢ)xᵢⱼ</span><span>線形回帰と同形</span><span>更新則 β←β−η∇J</span><span>反復最適化</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="regularization.html">
+      <div class="num">08</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">正則化と完全分離 ― 係数の暴走を抑える</span><span class="tag">3-8</span></div>
+        <p class="cd">クラスが直線で完全に分かれると、最尤解は係数が発散する（完全分離）。損失に罰則 λΣβ² を足す L2 正則化で係数を有限に抑える。L1 は係数を 0 に潰して変数選択にもなる。sklearn は既定で L2、強さは C=1/λ。</p>
+        <div class="topics"><span>完全分離で発散</span><span>L2 min J+λΣβ²</span><span>L1 は変数選択</span><span>C=1/λ</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+
+    <div class="chap">第3部 ・ 予測をどう評価するか（分類の物差し）</div>
+
+    <a class="card" href="confusion_threshold.html">
+      <div class="num">09</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">混同行列としきい値 ― 4 つのマス</span><span class="tag">3-9</span></div>
+        <p class="cd">確率 p をしきい値 t で 0/1 に切ると、正しく検出（TP）・見逃し（FN）・過剰警告（FP）・正しく除外（TN）の 4 通りに分かれる。しきい値を動かすと、この 4 つの件数が連動して入れ替わる。</p>
+        <div class="topics"><span>ŷ=1[p≥t]</span><span>TP / FN / FP / TN</span><span>見逃し↔過剰警告</span><span>しきい値の移動</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="metrics.html">
+      <div class="num">10</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">評価指標 ― 正解率の罠</span><span class="tag">3-10</span></div>
+        <p class="cd">正解率は、陽性がまれなとき「全部陰性」でも高く出る。だから適合率（precision）・再現率（recall）・その調和平均 F₁ を併せて見る。しきい値は、見逃しと過剰警告のどちらが痛いかという業務コストで決める。</p>
+        <div class="topics"><span>Precision=TP/(TP+FP)</span><span>Recall=TP/(TP+FN)</span><span>F₁=2PR/(P+R)</span><span>不均衡の罠</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card" href="roc_auc.html">
+      <div class="num">11</div>
+      <div class="body">
+        <div class="ct"><span class="ctt">ROC 曲線と AUC ― しきい値によらない総合力</span><span class="tag">3-11</span></div>
+        <p class="cd">しきい値を 1 から 0 へ動かすと、(偽陽性率, 真陽性率) が描く曲線が ROC。その下の面積 AUC は「陽性を陰性より高く見積もる確率」に等しい（Mann–Whitney）。0.5 がでたらめ、1 が完璧で、しきい値を決める前のモデルの総合力を測る。</p>
+        <div class="topics"><span>ROC=(FPR, TPR)</span><span>AUC=P(s⁺&gt;s⁻)</span><span>0.5=でたらめ</span><span>閾値によらない</span></div>
+      </div>
+      <span class="go"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+  </div>
+
+  <hr class="div">
+  <p class="foot">「分類 ― 0 か 1 かを予測する」ロジスティック回帰の解説ツール集。確率を S 字で表し（第1部）、係数を最尤法と勾配で定め（第2部）、混同行列・ROC で評価する（第3部）まで、動く図と数式でたどる。通す例は「勉強時間から試験の合否を予測する」の合成データで統一し、特定のデータや業種には依存しない。各ページは単一 HTML で、右上の LaTeX トグルを押すと数式のコピーボタンが出る（スライド作成用）。</p>
+</main>
+</body>
+</html>
